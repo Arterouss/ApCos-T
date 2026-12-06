@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link, useLocation } from "react-router-dom";
-import { X, ChevronDown, Image, Book, Camera, Video, Heart, Sparkles, Film, Search, Home, Users, FolderArchive } from "lucide-react";
+import { X, ChevronDown, Image, Book, Camera, Video, Heart, Sparkles, Film, Search, Home, Users, FolderArchive, Lock, EyeOff } from "lucide-react";
+import { useVault } from "../context/VaultContext";
 
 // ── Menu Inti ApiCos ────────────────────────────────────────────────────
 const coreMenuCategories = [
@@ -43,6 +44,7 @@ const coreMenuCategories = [
 ];
 
 const SidebarContent = ({ onClose, location, onOpenSearch }) => {
+  const { isUnlocked, lockVault, activateCamouflage } = useVault();
   const menuCategories = coreMenuCategories;
 
   // Accent system
@@ -220,6 +222,7 @@ const SidebarContent = ({ onClose, location, onOpenSearch }) => {
                     <div className="space-y-0.5 pt-0.5 pb-2 pl-1">
                       {category.items.map((item) => {
                         const isActive = location.pathname === item.path;
+                        const isPrivateItem = item.path === "/personal" || item.path === "/personal-photo";
                         return (
                           <Link
                             key={item.name}
@@ -239,6 +242,9 @@ const SidebarContent = ({ onClose, location, onOpenSearch }) => {
                             <span className="tracking-wide relative z-10 text-[13px]">
                               {item.name}
                             </span>
+                            {isPrivateItem && !isUnlocked && (
+                              <Lock size={12} className="ml-auto text-cyan-400/70 shrink-0 relative z-10" />
+                            )}
                             {isActive && (
                               <motion.div
                                 layoutId="sidebar-active-pill"
@@ -257,13 +263,40 @@ const SidebarContent = ({ onClose, location, onOpenSearch }) => {
         })}
       </div>
 
-      {/* ── Bottom Section: Status ────────────────────────────────── */}
+      {/* ── Bottom Section: Quick Stealth & Status ────────────────── */}
       <div className="mt-auto shrink-0 z-10">
         {/* Fade-out separator */}
         <div className="h-px mx-5 bg-gradient-to-r from-transparent via-white/[0.06] to-transparent" />
 
+        {/* Quick Privacy Controls */}
+        <div className="px-4 pt-3 pb-1 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              onClose?.();
+              activateCamouflage();
+            }}
+            className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.07] text-[11px] font-semibold text-gray-300 hover:text-white transition-all cursor-pointer"
+            title="Mode Kamuflase Cepat (Esc 2x)"
+          >
+            <EyeOff size={13} className="text-gray-400" />
+            <span>Kamuflase</span>
+          </button>
+          {isUnlocked && (
+            <button
+              type="button"
+              onClick={lockVault}
+              className="flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-[11px] font-semibold text-rose-300 hover:text-white transition-all cursor-pointer"
+              title="Kunci Vault Pribadi"
+            >
+              <Lock size={12} />
+              <span>Kunci</span>
+            </button>
+          )}
+        </div>
+
         {/* System Status */}
-        <div className="px-5 py-4">
+        <div className="px-5 py-3">
           <div className="flex items-center justify-between opacity-50 hover:opacity-100 transition-opacity duration-300">
             <div className="flex items-center gap-2 text-[9px] text-gray-500 font-mono tracking-wider">
               <div className="relative">

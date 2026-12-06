@@ -1,44 +1,171 @@
 import { useState, useEffect, useCallback } from "react";
+import axios from "axios";
 
 const STORAGE_KEY = "apicos_favorites";
+const SYNC_KEY_STORAGE = "apicos_favorites_sync_key";
+const SYNC_TS_STORAGE = "apicos_favorites_updated_at";
+const DEFAULT_SYNC_KEY = "apicos-main";
+
+let initialSyncStarted = false;
+let currentSyncState = { status: "idle", lastSyncedAt: null };
+
+function getStoredFavorites() {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    return stored ? JSON.parse(stored) : [];
+  } catch (e) {
+    console.error("Gagal memuat favorit:", e);
+    return [];
+  }
+}
+
+function getStoredSyncKey() {
+  try {
+    return localStorage.getItem(SYNC_KEY_STORAGE) || DEFAULT_SYNC_KEY;
+  } catch {
+    return DEFAULT_SYNC_KEY;
+  }
+}
+
+function getStoredTimestamp() {
+  try {
+    return parseInt(localStorage.getItem(SYNC_TS_STORAGE) || "0", 10) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function notifySyncState(status, lastSyncedAt = currentSyncState.lastSyncedAt) {
+  currentSyncState = { status, lastSyncedAt };
+  window.dispatchEvent(new CustomEvent("apicos_favorites_sync_state", { detail: currentSyncState }));
+}
+
+function writeLocalFavorites(newList, updatedAt = Date.now()) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(newList));
+    localStorage.setItem(SYNC_TS_STORAGE, String(updatedAt));
+    window.dispatchEvent(new Event("apicos_favorites_updated"));
+  } catch (e) {
+    console.error("Gagal menyimpan favorit:", e);
+  }
+}
+
+async function pushFavoritesToCloud(list, mode = "replace", keyOverride = null) {
+  const syncKey = keyOverride || getStoredSyncKey();
+  notifySyncState("syncing");
+  try {
+    const res = await axios.post("/api/favorites/sync", {
+      syncKey,
+      favorites: list,
+      mode,
+    });
+    if (res.data?.success) {
+      const serverList = Array.isArray(res.data.favorites) ? res.data.favorites : list;
+      const serverTs = res.data.updatedAt || Date.now();
+      if (mode === "merge") {
+        writeLocalFavorites(serverList, serverTs);
+      } else {
+        localStorage.setItem(SYNC_TS_STORAGE, String(serverTs));
+      }
+      notifySyncState("synced", serverTs);
+      return serverList;
+    }
+  } catch (err) {
+    console.warn("[Favorites Cloud Sync] Gagal push ke cloud:", err.message);
+    notifySyncState("error");
+  }
+  return list;
+}
+
+async function pullOrMergeFromCloud(keyOverride = null, forceMerge = false) {
+  const syncKey = keyOverride || getStoredSyncKey();
+  notifySyncState("syncing");
+  try {
+    const res = await axios.get(`/api/favorites/sync?key=${encodeURIComponent(syncKey)}`);
+    if (!res.data?.success) {
+      notifySyncState("error");
+      return getStoredFavorites();
+    }
+
+    const remoteList = Array.isArray(res.data.favorites) ? res.data.favorites : [];
+    const remoteTs = res.data.updatedAt || 0;
+    const localList = getStoredFavorites();
+    const localTs = getStoredTimestamp();
+
+    // Jika lokal punya item yang belum pernah tersync (localTs === 0) atau diminta merge eksplisit,
+    // gabungkan keduanya ke cloud agar tidak ada data lokal yang hilang.
+    if (forceMerge || (localList.length > 0 && localTs === 0)) {
+      return await pushFavoritesToCloud(localList, "merge", syncKey);
+    }
+
+    // Jika cloud lebih baru (atau lokal kosong), gunakan data cloud
+    if (remoteTs > localTs || (localList.length === 0 && remoteList.length > 0)) {
+      writeLocalFavorites(remoteList, remoteTs || Date.now());
+      notifySyncState("synced", remoteTs || Date.now());
+      return remoteList;
+    }
+
+    // Jika lokal lebih baru daripada cloud, dorong data lokal ke cloud
+    if (localTs > remoteTs && localList.length >= 0) {
+      return await pushFavoritesToCloud(localList, "replace", syncKey);
+    }
+
+    notifySyncState("synced", remoteTs || localTs || Date.now());
+    return localList;
+  } catch (err) {
+    console.warn("[Favorites Cloud Sync] Gagal memuat dari cloud:", err.message);
+    notifySyncState("error");
+    return getStoredFavorites();
+  }
+}
 
 export function useFavorites() {
-  const getStored = () => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      return stored ? JSON.parse(stored) : [];
-    } catch (e) {
-      console.error("Gagal memuat favorit:", e);
-      return [];
-    }
-  };
+  const [favorites, setFavorites] = useState(getStoredFavorites);
+  const [syncKey, setSyncKeyState] = useState(getStoredSyncKey);
+  const [syncState, setSyncState] = useState(currentSyncState);
 
-  const [favorites, setFavorites] = useState(getStored);
-
-  // Sync state across components and browser tabs in real-time
+  // Sync state across components, browser tabs, and cloud on first mount
   useEffect(() => {
     const handleUpdate = () => {
-      setFavorites(getStored());
+      setFavorites(getStoredFavorites());
+      setSyncKeyState(getStoredSyncKey());
+    };
+    const handleSyncEvent = (e) => {
+      setSyncState(e.detail || currentSyncState);
     };
 
     window.addEventListener("apicos_favorites_updated", handleUpdate);
+    window.addEventListener("apicos_favorites_sync_state", handleSyncEvent);
     window.addEventListener("storage", handleUpdate);
+
+    if (!initialSyncStarted) {
+      initialSyncStarted = true;
+      pullOrMergeFromCloud();
+    }
 
     return () => {
       window.removeEventListener("apicos_favorites_updated", handleUpdate);
+      window.removeEventListener("apicos_favorites_sync_state", handleSyncEvent);
       window.removeEventListener("storage", handleUpdate);
     };
   }, []);
 
-  const saveFavorites = (newList) => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(newList));
-      setFavorites(newList);
-      window.dispatchEvent(new Event("apicos_favorites_updated"));
-    } catch (e) {
-      console.error("Gagal menyimpan favorit:", e);
+  const saveFavorites = useCallback((newList) => {
+    const now = Date.now();
+    writeLocalFavorites(newList, now);
+    setFavorites(newList);
+    pushFavoritesToCloud(newList, "replace");
+  }, []);
+
+  const syncNow = useCallback(async (customKey = null) => {
+    if (customKey && typeof customKey === "string") {
+      const cleaned = customKey.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "") || DEFAULT_SYNC_KEY;
+      localStorage.setItem(SYNC_KEY_STORAGE, cleaned);
+      setSyncKeyState(cleaned);
+      return pullOrMergeFromCloud(cleaned, true);
     }
-  };
+    return pullOrMergeFromCloud(null, true);
+  }, []);
 
   const isFavorite = useCallback(
     (idOrLink) => {
@@ -56,7 +183,7 @@ export function useFavorites() {
 
   const addFavorite = useCallback((item) => {
     if (!item) return;
-    const current = getStored();
+    const current = getStoredFavorites();
     const idKey = item.id ? String(item.id) : null;
     const linkKey = item.link ? String(item.link) : null;
 
@@ -75,12 +202,12 @@ export function useFavorites() {
       };
       saveFavorites([newItem, ...current]);
     }
-  }, []);
+  }, [saveFavorites]);
 
   const removeFavorite = useCallback((idOrLink) => {
     if (!idOrLink) return;
     const str = String(idOrLink);
-    const current = getStored();
+    const current = getStoredFavorites();
     const filtered = current.filter(
       (f) =>
         String(f.id) !== str &&
@@ -88,13 +215,13 @@ export function useFavorites() {
         (!f.slug || String(f.slug) !== str)
     );
     saveFavorites(filtered);
-  }, []);
+  }, [saveFavorites]);
 
   const toggleFavorite = useCallback((item) => {
     if (!item) return;
     const idKey = item.id ? String(item.id) : null;
     const linkKey = item.link ? String(item.link) : null;
-    const current = getStored();
+    const current = getStoredFavorites();
 
     const exists = current.some(
       (f) =>
@@ -118,11 +245,11 @@ export function useFavorites() {
       };
       saveFavorites([newItem, ...current]);
     }
-  }, []);
+  }, [saveFavorites]);
 
   const importFavorites = useCallback((newItems) => {
     if (!Array.isArray(newItems) || newItems.length === 0) return 0;
-    const current = getStored();
+    const current = getStoredFavorites();
     const existingIds = new Set(
       current.map((f) => String(f.id || f.link || f.slug)).filter(Boolean)
     );
@@ -149,7 +276,18 @@ export function useFavorites() {
       saveFavorites([...itemsToAdd, ...current]);
     }
     return addedCount;
-  }, []);
+  }, [saveFavorites]);
 
-  return { favorites, addFavorite, removeFavorite, isFavorite, toggleFavorite, importFavorites };
+  return {
+    favorites,
+    addFavorite,
+    removeFavorite,
+    isFavorite,
+    toggleFavorite,
+    importFavorites,
+    syncKey,
+    syncStatus: syncState.status,
+    lastSyncedAt: syncState.lastSyncedAt,
+    syncNow,
+  };
 }

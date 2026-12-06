@@ -21,12 +21,20 @@ import {
   Layers,
   Search,
   CheckCircle2,
-  FolderPlus
+  FolderPlus,
+  Lock,
+  KeyRound,
+  EyeOff
 } from "lucide-react";
+import { useVault } from "../context/VaultContext";
+import VaultPinGate, { ChangePinModal } from "../components/VaultPinGate";
 
 const STORAGE_KEY = "apicos_drive_folder_links";
 
-export default function PersonalVideoPage() {
+function PersonalVideoVault() {
+  const { lockVault, activateCamouflage } = useVault();
+  const [showChangePin, setShowChangePin] = useState(false);
+  const [pinToast, setPinToast] = useState(null);
   const [folderLinks, setFolderLinks] = useState(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -460,6 +468,22 @@ export default function PersonalVideoPage() {
         )}
       </AnimatePresence>
 
+      {/* Change PIN Modal */}
+      <ChangePinModal
+        isOpen={showChangePin}
+        onClose={() => setShowChangePin(false)}
+        onSuccess={(msg) => {
+          setPinToast(msg);
+          setTimeout(() => setPinToast(null), 3500);
+        }}
+      />
+
+      {pinToast && (
+        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-[120] px-4 py-2.5 rounded-2xl bg-emerald-950/90 text-emerald-200 border border-emerald-500/30 text-xs font-semibold shadow-2xl">
+          {pinToast}
+        </div>
+      )}
+
       {/* Header */}
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -488,6 +512,33 @@ export default function PersonalVideoPage() {
 
         {/* Action Buttons */}
         <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+          <button
+            type="button"
+            onClick={() => setShowChangePin(true)}
+            className="px-3 py-2 text-xs bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-gray-300 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer"
+            title="Ubah PIN Vault"
+          >
+            <KeyRound size={13} className="text-amber-400" />
+            <span className="hidden sm:inline">Ubah PIN</span>
+          </button>
+          <button
+            type="button"
+            onClick={lockVault}
+            className="px-3 py-2 text-xs bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 rounded-xl text-rose-300 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer"
+            title="Kunci Vault Sekarang"
+          >
+            <Lock size={13} />
+            <span>Kunci</span>
+          </button>
+          <button
+            type="button"
+            onClick={activateCamouflage}
+            className="px-3 py-2 text-xs bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-gray-300 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer"
+            title="Mode Kamuflase (Esc 2x)"
+          >
+            <EyeOff size={13} />
+            <span className="hidden sm:inline">Kamuflase</span>
+          </button>
           <button 
             onClick={() => fetchVideos()} 
             disabled={loading || folderLinks.length === 0}
@@ -710,5 +761,13 @@ export default function PersonalVideoPage() {
       )}
       </div>
     </div>
+  );
+}
+
+export default function PersonalVideoPage(props) {
+  return (
+    <VaultPinGate title="Video Pribadi">
+      <PersonalVideoVault {...props} />
+    </VaultPinGate>
   );
 }

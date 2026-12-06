@@ -16,6 +16,7 @@ import {
   Tag
 } from "lucide-react";
 import axios from "axios";
+import { useVault } from "../context/VaultContext";
 
 // Services
 import { getHentaiPlayList } from "../services/hentaiPlayService";
@@ -51,6 +52,7 @@ const SOURCE_CONFIG = {
 
 export default function GlobalSearchModal({ isOpen, onClose }) {
   const navigate = useNavigate();
+  const { isUnlocked } = useVault();
   const inputRef = useRef(null);
 
   const [query, setQuery] = useState("");
@@ -84,8 +86,9 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Fetch semua foto telegram sekali untuk pencarian instan
+  // Fetch semua foto telegram sekali untuk pencarian instan (hanya saat vault terbuka)
   const getPersonalPhotos = useCallback(async () => {
+    if (!isUnlocked) return [];
     if (photoCache) return photoCache;
     try {
       const res = await axios.get("/api/personal/photos");
@@ -97,7 +100,7 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
       // silently ignore if not logged in or no token
     }
     return [];
-  }, [photoCache]);
+  }, [photoCache, isUnlocked]);
 
   // Search logic across all sources
   const performSearch = useCallback(

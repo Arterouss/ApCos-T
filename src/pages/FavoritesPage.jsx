@@ -20,6 +20,8 @@ import {
   CheckCircle2,
   AlertCircle,
   FileDown,
+  Cloud,
+  RefreshCw,
 } from "lucide-react";
 import { useFavorites } from "../hooks/useFavorites";
 import {
@@ -39,11 +41,20 @@ const CATEGORIES = [
 ];
 
 export default function FavoritesPage({ onOpenSidebar }) {
-  const { favorites, removeFavorite, importFavorites } = useFavorites();
+  const {
+    favorites,
+    removeFavorite,
+    importFavorites,
+    syncKey,
+    syncStatus,
+    syncNow,
+  } = useFavorites();
   const [activeCategory, setActiveCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [downloadingId, setDownloadingId] = useState(null);
   const [toast, setToast] = useState(null);
+  const [showSyncModal, setShowSyncModal] = useState(false);
+  const [syncInput, setSyncInput] = useState(syncKey || "apicos-main");
 
   const fileInputRef = useRef(null);
   const toastTimeoutRef = useRef(null);
@@ -272,6 +283,35 @@ export default function FavoritesPage({ onOpenSidebar }) {
             >
               Total: <span className="text-neon-red font-bold">{favorites.length}</span> item
             </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setSyncInput(syncKey || "apicos-main");
+                setShowSyncModal(true);
+              }}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium border transition-all cursor-pointer ${
+                syncStatus === "error"
+                  ? "text-rose-300 bg-rose-500/10 border-rose-500/25 hover:bg-rose-500/20"
+                  : syncStatus === "syncing"
+                  ? "text-cyan-300 bg-cyan-500/10 border-cyan-500/25"
+                  : "text-emerald-300 bg-emerald-500/10 border-emerald-500/25 hover:bg-emerald-500/20"
+              }`}
+              title={`Cloud Sync (Kode: ${syncKey})`}
+            >
+              {syncStatus === "syncing" ? (
+                <RefreshCw size={13} className="animate-spin" />
+              ) : (
+                <Cloud size={13} />
+              )}
+              <span className="hidden sm:inline">
+                {syncStatus === "syncing"
+                  ? "Menyinkronkan..."
+                  : syncStatus === "error"
+                  ? "Sync Gagal"
+                  : "Cloud Sync"}
+              </span>
+            </button>
 
             <button
               type="button"
@@ -526,6 +566,86 @@ export default function FavoritesPage({ onOpenSidebar }) {
           </div>
         )}
       </div>
+
+      {/* ── Cloud Sync Modal ──────────────────────────────────────────── */}
+      <AnimatePresence>
+        {showSyncModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
+            onClick={() => setShowSyncModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="w-full max-w-md rounded-3xl p-6 bg-[#0d0f18] border border-white/10 shadow-2xl space-y-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                    <Cloud size={18} />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-white">Cloud Sync Favorit</h3>
+                    <p className="text-[11px] text-gray-400">
+                      Samakan koleksi favorit antara HP & Laptop via MongoDB
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowSyncModal(false)}
+                  className="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white cursor-pointer"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-xs font-semibold text-gray-300 block">
+                  Kode Sync (Gunakan kode yang sama di perangkat lain)
+                </label>
+                <input
+                  type="text"
+                  value={syncInput}
+                  onChange={(e) => setSyncInput(e.target.value)}
+                  placeholder="Contoh: apicos-main atau nama unik Anda"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/10 focus:border-emerald-500/50 text-xs sm:text-sm text-white font-mono outline-none"
+                />
+                <p className="text-[11px] text-gray-500 leading-relaxed">
+                  Kode aktif saat ini: <span className="text-emerald-400 font-mono">{syncKey}</span>. Perubahan favorit akan otomatis tersimpan ke cloud.
+                </p>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowSyncModal(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-300 hover:text-white bg-white/5 hover:bg-white/10 transition-all cursor-pointer"
+                >
+                  Tutup
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const updated = await syncNow(syncInput);
+                    setShowSyncModal(false);
+                    showToast("success", `Sinkronisasi berhasil (${updated?.length || 0} item favorit).`);
+                  }}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-black bg-emerald-400 hover:bg-emerald-300 transition-all flex items-center gap-1.5 cursor-pointer"
+                >
+                  <RefreshCw size={13} />
+                  <span>Sinkronkan Sekarang</span>
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

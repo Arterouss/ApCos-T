@@ -54,7 +54,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: "2mb" }));
 const PORT = process.env.PORT || 3001;
 
 // Bypass SSL verification to handle ISP (Indosat) blocking/hijacking
@@ -3408,6 +3408,69 @@ app.get("/api/personal/drive", async (req, res) => {
       folderStats: result.folderStats,
       folderLinks: targets
     });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ==========================================
+// PERSONAL VAULT PIN LOCK ROUTES
+// ==========================================
+app.get("/api/personal/pin/status", async (req, res) => {
+  try {
+    const { getVaultPinStatus } = await import("./_lib/vaultPin.js");
+    const status = await getVaultPinStatus();
+    res.json({ success: true, ...status });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post("/api/personal/pin/verify", async (req, res) => {
+  try {
+    const { pin = "" } = req.body || {};
+    const { verifyVaultPin } = await import("./_lib/vaultPin.js");
+    const result = await verifyVaultPin(pin);
+    res.json({ success: true, ...result });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post("/api/personal/pin/set", async (req, res) => {
+  try {
+    const { currentPin = "", newPin = "" } = req.body || {};
+    const { setVaultPin } = await import("./_lib/vaultPin.js");
+    const result = await setVaultPin({ currentPin, newPin });
+    if (!result.success) {
+      return res.status(400).json(result);
+    }
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ==========================================
+// CLOUD FAVORITES SYNC ROUTES (MONGODB)
+// ==========================================
+app.get("/api/favorites/sync", async (req, res) => {
+  try {
+    const { key } = req.query;
+    const { getCloudFavorites } = await import("./_lib/favoritesDb.js");
+    const data = await getCloudFavorites(key);
+    res.json({ success: true, ...data });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post("/api/favorites/sync", async (req, res) => {
+  try {
+    const { syncKey, favorites, mode = "replace" } = req.body || {};
+    const { saveCloudFavorites } = await import("./_lib/favoritesDb.js");
+    const data = await saveCloudFavorites(syncKey, favorites, mode);
+    res.json({ success: true, ...data });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }

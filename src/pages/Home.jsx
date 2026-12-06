@@ -19,9 +19,11 @@ import {
   Shield,
   Search,
   Zap,
+  Lock,
 } from "lucide-react";
 import axios from "axios";
 import FavoriteButton from "../components/FavoriteButton";
+import { useVault } from "../context/VaultContext";
 
 // Services
 import { getHentaiPlayList } from "../services/hentaiPlayService";
@@ -243,6 +245,7 @@ const CarouselCard = ({
 
 export default function Home({ onOpenSidebar }) {
   const navigate = useNavigate();
+  const { isUnlocked } = useVault();
 
   const [featuredItem, setFeaturedItem] = useState(null);
   const [hentaiPlayVideos, setHentaiPlayVideos] = useState([]);
@@ -261,7 +264,7 @@ export default function Home({ onOpenSidebar }) {
           getHentaiPlayList(1),
           getPorn3dxList(1),
           getDoujinList(1),
-          axios.get("/api/personal/photos"),
+          isUnlocked ? axios.get("/api/personal/photos") : Promise.resolve(null),
         ]);
 
         if (isMounted) {
@@ -308,7 +311,7 @@ export default function Home({ onOpenSidebar }) {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [isUnlocked]);
 
   // Platform Cards Definition
   const platformCards = [
@@ -743,7 +746,7 @@ export default function Home({ onOpenSidebar }) {
       </MediaCarousel>
 
       {/* ── 6. CAROUSEL: FOTO TELEGRAM PRIBADI ──────────────────────────── */}
-      {telegramPhotos.length > 0 && (
+      {isUnlocked && telegramPhotos.length > 0 ? (
         <MediaCarousel
           title="Koleksi Vault Foto Telegram"
           icon={Camera}
@@ -764,6 +767,31 @@ export default function Home({ onOpenSidebar }) {
             />
           ))}
         </MediaCarousel>
+      ) : (
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 mt-6">
+          <button
+            type="button"
+            onClick={() => navigate("/personal-photo")}
+            className="w-full p-4 rounded-2xl glass-card border border-white/10 hover:border-cyan-500/40 flex items-center justify-between gap-4 transition-all cursor-pointer group text-left"
+          >
+            <div className="flex items-center gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center text-cyan-400 shrink-0">
+                <Lock size={18} />
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-white group-hover:text-cyan-300 transition-colors">
+                  Vault Foto &amp; Video Pribadi Terkunci
+                </h4>
+                <p className="text-xs text-gray-400">
+                  Masukkan PIN untuk membuka koleksi pribadi Telegram &amp; Google Drive Anda.
+                </p>
+              </div>
+            </div>
+            <span className="text-xs font-semibold text-cyan-400 shrink-0 hidden sm:inline">
+              Buka Vault &rarr;
+            </span>
+          </button>
+        </div>
       )}
     </div>
   );

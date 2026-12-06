@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import {
   BrowserRouter as Router,
   Routes,
@@ -7,41 +7,49 @@ import {
   Navigate
 } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
-import { Menu, Search, Zap } from "lucide-react";
+import { Menu, Search, Zap, Loader2 } from "lucide-react";
 import GlobalSearchModal from "./components/GlobalSearchModal";
-import Home from "./pages/Home";
-import CreatorPosts from "./pages/CreatorPosts";
-import HanimeTvPage from "./pages/HanimeTvPage";
-import HanimeTvDetailPage from "./pages/HanimeTvDetailPage";
-
-import Rule34Page from "./pages/Rule34Page";
-import CosplayTelePage from "./pages/CosplayTelePage";
-import CosplayDetailPage from "./pages/CosplayDetailPage";
-import CavPornPage from "./pages/CavPornPage";
-import CavPornDetailPage from "./pages/CavPornDetailPage";
-import DoujinPage from "./pages/DoujinPage";
-import DoujinDetailPage from "./pages/DoujinDetailPage";
-import DoujinReaderPage from "./pages/DoujinReaderPage";
-import NhentaiPage from "./pages/NhentaiPage";
 import Sidebar from "./components/Sidebar";
 import MobileBottomNav from "./components/MobileBottomNav";
-
-import Porn3dxPage from "./pages/Porn3dxPage";
-import Porn3dxDetailPage from "./pages/Porn3dxDetailPage";
-import CoomerPage from "./pages/CoomerPage";
-import CoomerDetailPage from "./pages/CoomerDetailPage";
-import FapelloPage from "./pages/FapelloPage";
-import FapelloDetailPage from "./pages/FapelloDetailPage";
-import BalbumsPage from "./pages/BalbumsPage";
-import BalbumsDetailPage from "./pages/BalbumsDetailPage";
-import HentaiPlayPage from "./pages/HentaiPlayPage";
-import HentaiPlayDetailPage from "./pages/HentaiPlayDetailPage";
-import FavoritesPage from "./pages/FavoritesPage";
-import PersonalVideoPage from "./pages/PersonalVideoPage";
-import PersonalPhotoPage from "./pages/PersonalPhotoPage";
-import RealbooruPage from "./pages/RealbooruPage";
+import CamouflageOverlay from "./components/CamouflageOverlay";
 
 import { PortalProvider, usePortalMode } from "./context/PortalContext";
+import { VaultProvider } from "./context/VaultContext";
+
+const Home = lazy(() => import("./pages/Home"));
+const CreatorPosts = lazy(() => import("./pages/CreatorPosts"));
+const HanimeTvPage = lazy(() => import("./pages/HanimeTvPage"));
+const HanimeTvDetailPage = lazy(() => import("./pages/HanimeTvDetailPage"));
+const Rule34Page = lazy(() => import("./pages/Rule34Page"));
+const CosplayTelePage = lazy(() => import("./pages/CosplayTelePage"));
+const CosplayDetailPage = lazy(() => import("./pages/CosplayDetailPage"));
+const CavPornPage = lazy(() => import("./pages/CavPornPage"));
+const CavPornDetailPage = lazy(() => import("./pages/CavPornDetailPage"));
+const DoujinPage = lazy(() => import("./pages/DoujinPage"));
+const DoujinDetailPage = lazy(() => import("./pages/DoujinDetailPage"));
+const DoujinReaderPage = lazy(() => import("./pages/DoujinReaderPage"));
+const NhentaiPage = lazy(() => import("./pages/NhentaiPage"));
+const Porn3dxPage = lazy(() => import("./pages/Porn3dxPage"));
+const Porn3dxDetailPage = lazy(() => import("./pages/Porn3dxDetailPage"));
+const CoomerPage = lazy(() => import("./pages/CoomerPage"));
+const CoomerDetailPage = lazy(() => import("./pages/CoomerDetailPage"));
+const FapelloPage = lazy(() => import("./pages/FapelloPage"));
+const FapelloDetailPage = lazy(() => import("./pages/FapelloDetailPage"));
+const BalbumsPage = lazy(() => import("./pages/BalbumsPage"));
+const BalbumsDetailPage = lazy(() => import("./pages/BalbumsDetailPage"));
+const HentaiPlayPage = lazy(() => import("./pages/HentaiPlayPage"));
+const HentaiPlayDetailPage = lazy(() => import("./pages/HentaiPlayDetailPage"));
+const FavoritesPage = lazy(() => import("./pages/FavoritesPage"));
+const PersonalVideoPage = lazy(() => import("./pages/PersonalVideoPage"));
+const PersonalPhotoPage = lazy(() => import("./pages/PersonalPhotoPage"));
+const RealbooruPage = lazy(() => import("./pages/RealbooruPage"));
+
+const PageLoader = () => (
+  <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-gray-400">
+    <Loader2 size={28} className="text-[#ff2d55] animate-spin" />
+    <span className="text-xs font-mono tracking-widest uppercase">Memuat Halaman...</span>
+  </div>
+);
 
 // Scroll to top setiap pindah halaman utama (bukan saat pagination)
 const ScrollToTop = () => {
@@ -58,8 +66,9 @@ const AnimatedRoutes = ({ onOpenSidebar }) => {
   return (
     <>
       <ScrollToTop />
-      <AnimatePresence mode="wait">
-        <Routes location={location} key={location.pathname}>
+      <Suspense fallback={<PageLoader />}>
+        <AnimatePresence mode="wait">
+          <Routes location={location} key={location.pathname}>
         <Route
           path="/"
           element={<Home onOpenSidebar={onOpenSidebar} />}
@@ -144,6 +153,7 @@ const AnimatedRoutes = ({ onOpenSidebar }) => {
         <Route path="/anime/*" element={<Navigate to="/" replace />} />
       </Routes>
     </AnimatePresence>
+      </Suspense>
   </>
 );
 };
@@ -171,14 +181,17 @@ function App() {
   return (
     <Router>
       <PortalProvider>
-        <AppContent
-          isSidebarOpen={isSidebarOpen}
-          setIsSidebarOpen={setIsSidebarOpen}
-          onOpenSidebar={onOpenSidebar}
-          onOpenSearch={onOpenSearch}
-          isGlobalSearchOpen={isGlobalSearchOpen}
-          onCloseSearch={onCloseSearch}
-        />
+        <VaultProvider>
+          <CamouflageOverlay />
+          <AppContent
+            isSidebarOpen={isSidebarOpen}
+            setIsSidebarOpen={setIsSidebarOpen}
+            onOpenSidebar={onOpenSidebar}
+            onOpenSearch={onOpenSearch}
+            isGlobalSearchOpen={isGlobalSearchOpen}
+            onCloseSearch={onCloseSearch}
+          />
+        </VaultProvider>
       </PortalProvider>
     </Router>
   );

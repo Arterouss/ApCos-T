@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -12,6 +12,8 @@ import {
   Sparkles,
   Maximize2,
   Download,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { getFapelloModel } from "../services/fapelloService";
 import FavoriteButton from "../components/FavoriteButton";
@@ -23,14 +25,18 @@ export default function FapelloDetailPage() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [selectedMedia, setSelectedMedia] = useState(null);
+  const [selectedIndex, setSelectedIndex] = useState(null);
   const [downloading, setDownloading] = useState(false);
+
+  const touchStartX = useRef(null);
+  const touchStartY = useRef(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
     const fetchDetail = async () => {
       setLoading(true);
       setError(null);
+      setSelectedIndex(null);
       try {
         const decodedSlug = decodeURIComponent(slug);
         const res = await getFapelloModel(decodedSlug);
@@ -45,6 +51,51 @@ export default function FapelloDetailPage() {
     };
     fetchDetail();
   }, [slug]);
+
+  const posts = data?.posts || [];
+  const selectedMedia = selectedIndex !== null && posts[selectedIndex] ? posts[selectedIndex] : null;
+  const hasPrev = selectedIndex !== null && selectedIndex > 0;
+  const hasNext = selectedIndex !== null && selectedIndex < posts.length - 1;
+
+  const goPrev = useCallback(() => {
+    setSelectedIndex((prev) => (prev !== null && prev > 0 ? prev - 1 : prev));
+  }, []);
+
+  const goNext = useCallback(() => {
+    setSelectedIndex((prev) => (prev !== null && prev < posts.length - 1 ? prev + 1 : prev));
+  }, [posts.length]);
+
+  useEffect(() => {
+    if (selectedIndex === null) return;
+    const onKeyDown = (e) => {
+      if (e.key === "ArrowLeft") goPrev();
+      else if (e.key === "ArrowRight") goNext();
+      else if (e.key === "Escape") {
+        e.stopPropagation();
+        setSelectedIndex(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedIndex, goPrev, goNext]);
+
+  const handleTouchStart = (e) => {
+    touchStartX.current = e.touches[0].clientX;
+    touchStartY.current = e.touches[0].clientY;
+  };
+
+  const handleTouchEnd = (e) => {
+    if (touchStartX.current === null || touchStartY.current === null) return;
+    const dx = e.changedTouches[0].clientX - touchStartX.current;
+    const dy = e.changedTouches[0].clientY - touchStartY.current;
+    touchStartX.current = null;
+    touchStartY.current = null;
+
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx > 0) goPrev();
+      else goNext();
+    }
+  };
 
   const handleDownloadMedia = async (media) => {
     if (!media) return;
@@ -163,7 +214,7 @@ export default function FapelloDetailPage() {
                     item={{
                       id: `fapello_${data.slug}`,
                       title: data.name || data.slug,
-                      cover_url: data.avatar || data.posts?.[0]?.cover_url,
+                      cover_url: data.avatar || posts[0]?.cover_url,
                       link: `/fapello/${encodeURIComponent(data.slug)}`,
                       type: "Creator / Model",
                       source: "Fapello",
@@ -179,7 +230,7 @@ export default function FapelloDetailPage() {
                 </span>
                 <span className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full glass-card border border-white/10 text-gray-300 font-medium">
                   <Camera size={14} className="text-gray-400" />
-                  {data?.posts?.length || 0} Media Terkumpul
+                  {posts.length} Media Terkumpul
                 </span>
               </div>
             </div>
@@ -193,28 +244,29 @@ export default function FapelloDetailPage() {
               <Camera size={18} className="text-rose-400" /> Galeri Media
             </h2>
             <span className="text-xs text-gray-400 font-medium">
-              {data?.posts?.length || 0} Postingan
+              {posts.length} Postingan
             </span>
           </div>
 
-          {data?.posts?.length === 0 ? (
+          {posts.length === 0 ? (
             <div className="glass-card p-12 text-center rounded-3xl text-gray-500 text-sm">
               Belum ada media untuk model ini.
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
-              {data?.posts?.map((post, i) => (
+              {posts.map((post, i) => (
                 <motion.div
                   key={post.id || i}
                   whileHover={{ scale: 1.02 }}
                   className="relative cursor-pointer rounded-2xl overflow-hidden aspect-[4/5] bg-neutral-900 glass-card border border-white/10 hover:border-rose-500/50 group shadow-md"
-                  onClick={() => setSelectedMedia(post)}
+                  onClick={() => setSelectedIndex(i)}
                 >
                   <img
                     src={post.cover_url}
                     alt={`Post ${i}`}
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     loading="lazy"
+                    decoding="async"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end justify-between p-3">
                     <span className="text-[11px] font-bold text-white">Media #{i + 1}</span>
@@ -229,27 +281,55 @@ export default function FapelloDetailPage() {
         </div>
       </div>
 
-      {/* Lightbox Modal */}
+      {/* Swipeable Lightbox Modal */}
       <AnimatePresence>
         {selectedMedia && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/90 backdrop-blur-xl flex flex-col items-center justify-center p-4"
-            onClick={() => setSelectedMedia(null)}
+            className="fixed inset-0 z-50 bg-black/95 backdrop-blur-xl flex flex-col items-center justify-center p-4"
+            onClick={() => setSelectedIndex(null)}
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
           >
+            {/* Top Counter & Close */}
             <div
-              className="relative max-w-4xl max-h-[90vh] flex flex-col items-center"
+              className="absolute top-4 inset-x-4 flex items-center justify-between z-20"
               onClick={(e) => e.stopPropagation()}
             >
+              <div className="px-3 py-1.5 rounded-full bg-white/10 text-xs font-mono font-semibold text-gray-200 border border-white/10">
+                {selectedIndex + 1} / {posts.length}
+              </div>
+
               <button
-                className="absolute -top-12 right-0 p-2 text-white/80 hover:text-white bg-white/10 hover:bg-white/20 rounded-full transition-all cursor-pointer"
-                onClick={() => setSelectedMedia(null)}
+                type="button"
+                className="p-2.5 text-white/80 hover:text-white bg-white/10 hover:bg-white/20 rounded-full transition-all cursor-pointer"
+                onClick={() => setSelectedIndex(null)}
               >
                 <X size={20} />
               </button>
+            </div>
 
+            {/* Prev Button */}
+            {hasPrev && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  goPrev();
+                }}
+                className="absolute left-2 sm:left-6 z-20 p-2.5 sm:p-3.5 rounded-full bg-black/60 hover:bg-rose-600 text-white border border-white/15 transition-all cursor-pointer active:scale-95"
+                aria-label="Sebelumnya"
+              >
+                <ChevronLeft size={22} />
+              </button>
+            )}
+
+            <div
+              className="relative max-w-4xl max-h-[82vh] flex flex-col items-center"
+              onClick={(e) => e.stopPropagation()}
+            >
               {selectedMedia.is_video ? (
                 <div className="flex flex-col items-center gap-6 glass-card p-8 rounded-3xl border border-white/10 max-w-lg text-center">
                   <div className="relative rounded-2xl overflow-hidden border border-white/20 max-h-[50vh] aspect-video w-full bg-black">
@@ -280,11 +360,19 @@ export default function FapelloDetailPage() {
                   </div>
                 </div>
               ) : (
-                <img
-                  src={selectedMedia.full_url || selectedMedia.cover_url}
-                  alt="Fullscreen view"
-                  className="max-h-[82vh] w-auto object-contain rounded-2xl shadow-2xl border border-white/10"
-                />
+                <AnimatePresence mode="wait">
+                  <motion.img
+                    key={selectedMedia.id || selectedIndex}
+                    initial={{ scale: 0.94, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0.94, opacity: 0 }}
+                    transition={{ duration: 0.16 }}
+                    src={selectedMedia.full_url || selectedMedia.cover_url}
+                    alt="Fullscreen view"
+                    draggable={false}
+                    className="max-h-[76vh] w-auto object-contain rounded-2xl shadow-2xl border border-white/10 select-none"
+                  />
+                </AnimatePresence>
               )}
 
               <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
@@ -314,7 +402,28 @@ export default function FapelloDetailPage() {
                   <ExternalLink size={14} /> Buka di Tab Baru
                 </a>
               </div>
+
+              {posts.length > 1 && (
+                <p className="mt-2 text-[11px] text-gray-500 pointer-events-none">
+                  Geser layar ↔ atau tekan tombol panah untuk media lain
+                </p>
+              )}
             </div>
+
+            {/* Next Button */}
+            {hasNext && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  goNext();
+                }}
+                className="absolute right-2 sm:right-6 z-20 p-2.5 sm:p-3.5 rounded-full bg-black/60 hover:bg-rose-600 text-white border border-white/15 transition-all cursor-pointer active:scale-95"
+                aria-label="Berikutnya"
+              >
+                <ChevronRight size={22} />
+              </button>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

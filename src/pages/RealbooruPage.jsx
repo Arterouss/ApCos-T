@@ -93,6 +93,25 @@ function RealbooruCard({ post, onClick }) {
 // ── Media Viewer Portal ───────────────────────────────────────────────────
 function MediaViewer({ post, detail, loading, onClose, onTagClick, onPrev, onNext, hasPrev, hasNext }) {
   const { setIsReaderOpen } = usePortalMode();
+  const touchStartX = useRef(null);
+  const touchStartY = useRef(null);
+
+  const handleTouchStart = (e) => {
+    touchStartX.current = e.touches[0].clientX;
+    touchStartY.current = e.touches[0].clientY;
+  };
+
+  const handleTouchEnd = (e) => {
+    if (touchStartX.current === null || touchStartY.current === null) return;
+    const dx = e.changedTouches[0].clientX - touchStartX.current;
+    const dy = e.changedTouches[0].clientY - touchStartY.current;
+    touchStartX.current = null;
+    touchStartY.current = null;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx > 0 && hasPrev) onPrev();
+      else if (dx < 0 && hasNext) onNext();
+    }
+  };
 
   useEffect(() => {
     setIsReaderOpen(true);
@@ -181,7 +200,12 @@ function MediaViewer({ post, detail, loading, onClose, onTagClick, onPrev, onNex
       </div>
 
       {/* Media Center */}
-      <div className="flex-1 relative flex items-center justify-center min-h-0 p-2" onClick={onClose}>
+      <div
+        className="flex-1 relative flex items-center justify-center min-h-0 p-2"
+        onClick={onClose}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
 
         {/* Prev / Next */}
         {hasPrev && (
