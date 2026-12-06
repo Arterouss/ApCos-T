@@ -7,10 +7,9 @@ import {
   Navigate
 } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
-import { Menu, Search, Globe, Shield, Zap } from "lucide-react";
+import { Menu, Search, Zap } from "lucide-react";
 import GlobalSearchModal from "./components/GlobalSearchModal";
 import Home from "./pages/Home";
-import GeneralHome from "./pages/GeneralHome";
 import CreatorPosts from "./pages/CreatorPosts";
 import HanimeTvPage from "./pages/HanimeTvPage";
 import HanimeTvDetailPage from "./pages/HanimeTvDetailPage";
@@ -40,18 +39,9 @@ import HentaiPlayDetailPage from "./pages/HentaiPlayDetailPage";
 import FavoritesPage from "./pages/FavoritesPage";
 import PersonalVideoPage from "./pages/PersonalVideoPage";
 import PersonalPhotoPage from "./pages/PersonalPhotoPage";
-import AnimePage from "./pages/AnimePage";
-import AnimeDetailPage from "./pages/AnimeDetailPage";
-import AnimeWatchPage from "./pages/AnimeWatchPage";
 import RealbooruPage from "./pages/RealbooruPage";
 
 import { PortalProvider, usePortalMode } from "./context/PortalContext";
-
-// Dynamic Home page based on portal mode
-const DynamicHome = ({ onOpenSidebar }) => {
-  const { isAdultMode } = usePortalMode();
-  return isAdultMode ? <Home onOpenSidebar={onOpenSidebar} /> : <GeneralHome onOpenSidebar={onOpenSidebar} />;
-};
 
 // Scroll to top setiap pindah halaman utama (bukan saat pagination)
 const ScrollToTop = () => {
@@ -72,7 +62,7 @@ const AnimatedRoutes = ({ onOpenSidebar }) => {
         <Routes location={location} key={location.pathname}>
         <Route
           path="/"
-          element={<DynamicHome onOpenSidebar={onOpenSidebar} />}
+          element={<Home onOpenSidebar={onOpenSidebar} />}
         />
         <Route path="/creator/:service/:id" element={<CreatorPosts />} />
         
@@ -150,10 +140,8 @@ const AnimatedRoutes = ({ onOpenSidebar }) => {
           element={<RealbooruPage onOpenSidebar={onOpenSidebar} />}
         />
 
-        {/* Anime Routes (HUB Mode) */}
-        <Route path="/anime" element={<AnimePage onOpenSidebar={onOpenSidebar} />} />
-        <Route path="/anime/detail/:slug" element={<AnimeDetailPage />} />
-        <Route path="/anime/watch/:slug" element={<AnimeWatchPage />} />
+        <Route path="/anime" element={<Navigate to="/" replace />} />
+        <Route path="/anime/*" element={<Navigate to="/" replace />} />
       </Routes>
     </AnimatePresence>
   </>
@@ -198,10 +186,10 @@ function App() {
 
 // Inner component that can use PortalContext (inside PortalProvider)
 function AppContent({ isSidebarOpen, setIsSidebarOpen, onOpenSidebar, onOpenSearch, isGlobalSearchOpen, onCloseSearch }) {
-  const { isAdultMode, togglePortalMode, isReaderOpen } = usePortalMode();
+  const { isReaderOpen } = usePortalMode();
 
-  const neon = isAdultMode ? '#ff2d55' : '#00e5ff';
-  const neonSecondary = isAdultMode ? '#ffb347' : '#7c4dff';
+  const neon = '#ff2d55';
+  const neonSecondary = '#ffb347';
 
   const location = useLocation();
   const isReaderRoute = location.pathname.startsWith('/doujin/chapter') || isReaderOpen;
@@ -214,45 +202,24 @@ function AppContent({ isSidebarOpen, setIsSidebarOpen, onOpenSidebar, onOpenSear
         <div
           className="md:hidden absolute inset-0 opacity-20 pointer-events-none"
           style={{
-            background: isAdultMode
-              ? 'radial-gradient(circle at 50% 10%, #ff2d55 0%, #ff6b35 35%, transparent 70%)'
-              : 'radial-gradient(circle at 50% 10%, #00e5ff 0%, #7c4dff 35%, transparent 70%)'
+            background: 'radial-gradient(circle at 50% 10%, #ff2d55 0%, #ff6b35 35%, transparent 70%)',
           }}
         />
 
         {/* Desktop: Rich multi-layer ambient blur orbs */}
         <div className="hidden md:block absolute inset-0 pointer-events-none">
-          {isAdultMode ? (
-            <>
-              <div
-                className="absolute -top-[10%] left-[10%] w-[60%] h-[55%] rounded-full blur-[140px] opacity-[0.26] pointer-events-none"
-                style={{ background: 'radial-gradient(circle, #ff2d55 0%, #ff6b35 50%, transparent 80%)' }}
-              />
-              <div
-                className="absolute top-[25%] -right-[10%] w-[55%] h-[55%] rounded-full blur-[160px] opacity-[0.20] pointer-events-none"
-                style={{ background: 'radial-gradient(circle, #ff375f 0%, #7c4dff 50%, transparent 80%)' }}
-              />
-              <div
-                className="absolute -bottom-[10%] left-[25%] w-[50%] h-[50%] rounded-full blur-[150px] opacity-[0.18] pointer-events-none"
-                style={{ background: 'radial-gradient(circle, #ff6b35 0%, #ff2d55 50%, transparent 80%)' }}
-              />
-            </>
-          ) : (
-            <>
-              <div
-                className="absolute -top-[10%] left-[10%] w-[60%] h-[55%] rounded-full blur-[140px] opacity-[0.26] pointer-events-none"
-                style={{ background: 'radial-gradient(circle, #00e5ff 0%, #00b0ff 50%, transparent 80%)' }}
-              />
-              <div
-                className="absolute top-[25%] -right-[10%] w-[55%] h-[55%] rounded-full blur-[160px] opacity-[0.20] pointer-events-none"
-                style={{ background: 'radial-gradient(circle, #7c4dff 0%, #00e5ff 50%, transparent 80%)' }}
-              />
-              <div
-                className="absolute -bottom-[10%] left-[25%] w-[50%] h-[50%] rounded-full blur-[150px] opacity-[0.18] pointer-events-none"
-                style={{ background: 'radial-gradient(circle, #00b0ff 0%, #7c4dff 50%, transparent 80%)' }}
-              />
-            </>
-          )}
+          <div
+            className="absolute -top-[10%] left-[10%] w-[60%] h-[55%] rounded-full blur-[140px] opacity-[0.26] pointer-events-none"
+            style={{ background: 'radial-gradient(circle, #ff2d55 0%, #ff6b35 50%, transparent 80%)' }}
+          />
+          <div
+            className="absolute top-[25%] -right-[10%] w-[55%] h-[55%] rounded-full blur-[160px] opacity-[0.20] pointer-events-none"
+            style={{ background: 'radial-gradient(circle, #ff375f 0%, #7c4dff 50%, transparent 80%)' }}
+          />
+          <div
+            className="absolute -bottom-[10%] left-[25%] w-[50%] h-[50%] rounded-full blur-[150px] opacity-[0.18] pointer-events-none"
+            style={{ background: 'radial-gradient(circle, #ff6b35 0%, #ff2d55 50%, transparent 80%)' }}
+          />
         </div>
 
         <div
@@ -305,20 +272,6 @@ function AppContent({ isSidebarOpen, setIsSidebarOpen, onOpenSidebar, onOpenSear
                 >
                   ApiCos
                 </span>
-                <button
-                  onClick={togglePortalMode}
-                  className="text-[9px] font-extrabold px-2 py-0.5 rounded-full tracking-wider flex items-center gap-1 cursor-pointer active:scale-95 transition-all"
-                  style={{
-                    background: `${neon}15`,
-                    color: neon,
-                    border: `1px solid ${neon}25`,
-                  }}
-                  title={`Beralih ke ${isAdultMode ? "Mode Anime (HUB)" : "Mode Cinema (18+)"}`}
-                  aria-label="Ganti Mode Portal"
-                >
-                  {isAdultMode ? <Shield size={10} /> : <Globe size={10} />}
-                  <span>{isAdultMode ? "CINEMA" : "HUB"}</span>
-                </button>
               </div>
               <button
                 onClick={onOpenSearch}

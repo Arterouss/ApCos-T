@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link, useLocation } from "react-router-dom";
-import { X, ChevronDown, Image, Book, Camera, Video, Menu, Heart, Sparkles, Film, Search, Home, Tv, BookOpen, Globe, Shield, Star, Compass, Bookmark, CheckCircle, Users, Zap, ArrowUpRight, FolderArchive } from "lucide-react";
-import { usePortalMode } from "../context/PortalContext";
+import { X, ChevronDown, Image, Book, Camera, Video, Heart, Sparkles, Film, Search, Home, Users, FolderArchive } from "lucide-react";
 
-// ── Menu untuk Mode 18+ (ApiCos Cinema) ─────────────────────────────────
-const adultMenuCategories = [
+// ── Menu Inti ApiCos ────────────────────────────────────────────────────
+const coreMenuCategories = [
   {
     title: "Koleksi & Favorit",
     items: [
@@ -43,87 +42,24 @@ const adultMenuCategories = [
   }
 ];
 
-// ── Menu untuk Mode Umum (ApiCos HUB) ───────────────────────────────────
-const generalMenuCategories = [
-  {
-    title: "Anime Series",
-    items: [
-      { name: "Nonton Anime", path: "/anime", icon: <Tv size={18} /> },
-      { name: "Anime Ongoing", path: "/anime?tab=ongoing", icon: <Tv size={18} /> },
-      { name: "Anime Completed", path: "/anime?tab=completed", icon: <CheckCircle size={18} /> },
-    ]
-  },
-  {
-    title: "Film & Sinema",
-    items: [
-      { name: "Movie Anime", path: "/movie-anime", icon: <Film size={18} /> },
-      { name: "Film Bioskop", path: "/movie-theater", icon: <Video size={18} /> },
-    ]
-  },
-  {
-    title: "Komik & Manga",
-    items: [
-      { name: "Manga Shounen", path: "/manga-shounen", icon: <BookOpen size={18} /> },
-      { name: "Manhwa Webtoon", path: "/manhwa-webtoon", icon: <Book size={18} /> },
-    ]
-  },
-  {
-    title: "Koleksi & Favorit",
-    items: [
-      { name: "Favorit Saya", path: "/favorites", icon: <Heart size={18} /> },
-    ]
-  }
-];
-
 const SidebarContent = ({ onClose, location, onOpenSearch }) => {
-  const { isAdultMode, togglePortalMode } = usePortalMode();
-
-  const menuCategories = isAdultMode ? adultMenuCategories : generalMenuCategories;
+  const menuCategories = coreMenuCategories;
 
   // Accent system
-  const accent = isAdultMode
-    ? {
-        neon: "#ff2d55",
-        neonRgb: "255, 45, 85",
-        badge: "CINEMA",
-        badgeIcon: <Shield size={10} />,
-        logoGradient: "from-[#ff2d55] via-[#ff6b35] to-[#ffb347]",
-        glowColor: "rgba(255, 45, 85, 0.15)",
-        activeBg: "bg-[#ff2d55]/10",
-        activeBorder: "border-[#ff2d55]/20",
-        activeText: "text-[#ff2d55]",
-        hoverText: "group-hover:text-[#ff2d55]",
-        dotColor: "bg-[#ff2d55]",
-        dotGlow: "shadow-[0_0_8px_rgba(255,45,85,0.8)]",
-        searchFocus: "focus-within:border-[#ff2d55]/30 focus-within:shadow-[0_0_15px_rgba(255,45,85,0.1)]",
-        switchTarget: "to-cyan",
-        switchBg: "from-[#00e5ff]/10 to-[#7c4dff]/10",
-        switchBorder: "border-[#00e5ff]/20 hover:border-[#00e5ff]/40",
-        switchIcon: "text-[#00e5ff]",
-        switchLabel: "text-[#00e5ff]",
-        decorLine: "from-[#ff2d55] via-[#ff6b35] to-[#ffb347]",
-      }
-    : {
-        neon: "#00e5ff",
-        neonRgb: "0, 229, 255",
-        badge: "HUB",
-        badgeIcon: <Globe size={10} />,
-        logoGradient: "from-[#00e5ff] via-[#40c4ff] to-[#7c4dff]",
-        glowColor: "rgba(0, 229, 255, 0.15)",
-        activeBg: "bg-[#00e5ff]/10",
-        activeBorder: "border-[#00e5ff]/20",
-        activeText: "text-[#00e5ff]",
-        hoverText: "group-hover:text-[#00e5ff]",
-        dotColor: "bg-[#00e5ff]",
-        dotGlow: "shadow-[0_0_8px_rgba(0,229,255,0.8)]",
-        searchFocus: "focus-within:border-[#00e5ff]/30 focus-within:shadow-[0_0_15px_rgba(0,229,255,0.1)]",
-        switchTarget: "to-red",
-        switchBg: "from-[#ff2d55]/10 to-[#ff6b35]/10",
-        switchBorder: "border-[#ff2d55]/20 hover:border-[#ff2d55]/40",
-        switchIcon: "text-[#ff2d55]",
-        switchLabel: "text-[#ff2d55]",
-        decorLine: "from-[#00e5ff] via-[#40c4ff] to-[#7c4dff]",
-      };
+  const accent = {
+    neon: "#ff2d55",
+    neonRgb: "255, 45, 85",
+    logoGradient: "from-[#ff2d55] via-[#ff6b35] to-[#ffb347]",
+    glowColor: "rgba(255, 45, 85, 0.15)",
+    activeBg: "bg-[#ff2d55]/10",
+    activeBorder: "border-[#ff2d55]/20",
+    activeText: "text-[#ff2d55]",
+    hoverText: "group-hover:text-[#ff2d55]",
+    dotColor: "bg-[#ff2d55]",
+    dotGlow: "shadow-[0_0_8px_rgba(255,45,85,0.8)]",
+    searchFocus: "focus-within:border-[#ff2d55]/30 focus-within:shadow-[0_0_15px_rgba(255,45,85,0.1)]",
+    decorLine: "from-[#ff2d55] via-[#ff6b35] to-[#ffb347]",
+  };
 
   const [expandedCats, setExpandedCats] = useState(() => {
     const active = menuCategories.findIndex(cat => 
@@ -131,12 +67,6 @@ const SidebarContent = ({ onClose, location, onOpenSearch }) => {
     );
     return active !== -1 ? [active] : [0];
   });
-
-  const [prevAdultMode, setPrevAdultMode] = useState(isAdultMode);
-  if (prevAdultMode !== isAdultMode) {
-    setPrevAdultMode(isAdultMode);
-    setExpandedCats([0]);
-  }
 
   // Auto-expand category on route change
   useEffect(() => {
@@ -192,26 +122,6 @@ const SidebarContent = ({ onClose, location, onOpenSearch }) => {
                 <div className={`h-0.5 w-6 bg-gradient-to-r ${accent.decorLine} rounded-full mt-0 group-hover:w-full transition-all duration-500`} />
               </div>
             </Link>
-            <AnimatePresence mode="wait">
-              <motion.button
-                key={accent.badge}
-                onClick={togglePortalMode}
-                initial={{ opacity: 0, scale: 0.7, y: -5 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.7, y: 5 }}
-                transition={{ duration: 0.3 }}
-                className="text-[9px] font-extrabold px-2 py-0.5 rounded-full tracking-wider flex items-center gap-1 cursor-pointer hover:scale-105 active:scale-95 transition-all"
-                style={{
-                  background: `${accent.neon}18`,
-                  color: accent.neon,
-                  border: `1px solid ${accent.neon}30`,
-                }}
-                title={`Klik untuk beralih ke ${isAdultMode ? "Mode Anime (HUB)" : "Mode Cinema (18+)"}`}
-              >
-                {accent.badgeIcon}
-                <span>{accent.badge}</span>
-              </motion.button>
-            </AnimatePresence>
           </div>
           <button
             onClick={onClose}
@@ -347,62 +257,13 @@ const SidebarContent = ({ onClose, location, onOpenSearch }) => {
         })}
       </div>
 
-      {/* ── Bottom Section: Mode Switcher + Status ────────────────── */}
+      {/* ── Bottom Section: Status ────────────────────────────────── */}
       <div className="mt-auto shrink-0 z-10">
         {/* Fade-out separator */}
         <div className="h-px mx-5 bg-gradient-to-r from-transparent via-white/[0.06] to-transparent" />
 
-        {/* Mode Switcher */}
-        <div className="px-4 pt-3 pb-2">
-          <motion.button
-            onClick={togglePortalMode}
-            whileHover={{ scale: 1.01 }}
-            whileTap={{ scale: 0.98 }}
-            className={`w-full relative flex items-center gap-3 px-3.5 py-3 rounded-xl border transition-all duration-500 overflow-hidden group bg-gradient-to-r ${accent.switchBg} ${accent.switchBorder}`}
-          >
-            {/* Hover glow */}
-            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-white/[0.02]" />
-
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={isAdultMode ? "to-general" : "to-adult"}
-                initial={{ rotate: -180, opacity: 0 }}
-                animate={{ rotate: 0, opacity: 1 }}
-                exit={{ rotate: 180, opacity: 0 }}
-                transition={{ duration: 0.4 }}
-                className={`relative z-10 w-7 h-7 rounded-lg flex items-center justify-center ${accent.switchIcon}`}
-                style={{
-                  background: isAdultMode ? 'rgba(0,229,255,0.1)' : 'rgba(255,45,85,0.1)',
-                }}
-              >
-                {isAdultMode ? <Globe size={14} /> : <Shield size={14} />}
-              </motion.div>
-            </AnimatePresence>
-
-            <div className="relative z-10 flex flex-col items-start">
-              <AnimatePresence mode="wait">
-                <motion.span
-                  key={isAdultMode ? "label-general" : "label-adult"}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.25 }}
-                  className={`text-xs font-bold ${accent.switchLabel}`}
-                >
-                  {isAdultMode ? "Mode Anime & Film" : "Mode ApiCos Cinema"}
-                </motion.span>
-              </AnimatePresence>
-              <span className="text-[10px] text-gray-600">Klik untuk beralih mode</span>
-            </div>
-
-            <div className={`relative z-10 ml-auto ${accent.switchIcon} opacity-50 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all`}>
-              <ArrowUpRight size={14} />
-            </div>
-          </motion.button>
-        </div>
-
         {/* System Status */}
-        <div className="px-5 pb-4 pt-1">
+        <div className="px-5 py-4">
           <div className="flex items-center justify-between opacity-50 hover:opacity-100 transition-opacity duration-300">
             <div className="flex items-center gap-2 text-[9px] text-gray-500 font-mono tracking-wider">
               <div className="relative">

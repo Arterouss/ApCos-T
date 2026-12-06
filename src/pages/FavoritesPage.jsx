@@ -14,7 +14,6 @@ import {
   Book,
   Camera,
   Users,
-  Tv,
   Download,
   Upload,
   Loader2,
@@ -37,7 +36,6 @@ const CATEGORIES = [
   { id: "manga", label: "Manga & Doujin", icon: Book },
   { id: "cosplay", label: "Cosplay & Foto", icon: Camera },
   { id: "creator", label: "Creator", icon: Users },
-  { id: "anime", label: "Anime Series", icon: Tv },
 ];
 
 export default function FavoritesPage({ onOpenSidebar }) {
@@ -182,10 +180,6 @@ export default function FavoritesPage({ onOpenSidebar }) {
           source.includes("pawchive") ||
           source.includes("kemono")
         );
-      }
-
-      if (activeCategory === "anime") {
-        return type.includes("anime") || source.includes("anime");
       }
 
       return true;
