@@ -9,25 +9,40 @@ import {
   Shuffle,
   Loader2,
   Play,
-  Pause,
   ChevronUp,
   ChevronDown,
   Flame,
   AlertCircle,
+  RotateCcw,
+  RotateCw,
+  Gauge,
+  Film,
 } from "lucide-react";
 import { getReelsFeed } from "../services/reelsService";
+import { getJavtifulDetail } from "../services/javtifulService";
 import FavoriteButton from "../components/FavoriteButton";
 import { downloadMedia, getSafeFilename } from "../utils/downloadHelper";
 import { usePortalMode } from "../context/PortalContext";
 
 const SOURCE_FILTERS = [
   { id: "all", label: "Semua" },
-  { id: "javtiful", label: "JAV Klip" },
+  { id: "javtiful", label: "JAV HD" },
   { id: "rule34", label: "Rule34" },
   { id: "realbooru", label: "Realbooru" },
   { id: "coomer", label: "Coomer" },
   { id: "porn3dx", label: "Porn3dx" },
 ];
+
+const SPEED_OPTIONS = [1, 1.25, 1.5, 2, 0.75];
+
+function formatTime(sec) {
+  const s = Math.max(0, Math.floor(sec || 0));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const rem = s % 60;
+  if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+  return `${String(m).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+}
 
 function ReelCard({
   item,
@@ -39,17 +54,28 @@ function ReelCard({
   onDownload,
   downloading,
   onOpenDetail,
+  onUpgradeToFull,
 }) {
   const videoRef = useRef(null);
+  const lastTapRef = useRef({ time: 0, side: null });
+  const singleTapTimerRef = useRef(null);
+  const seekFeedbackTimerRef = useRef(null);
+
   const [paused, setPaused] = useState(false);
   const [videoError, setVideoError] = useState(false);
   const [buffering, setBuffering] = useState(true);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [isSeeking, setIsSeeking] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  const [seekBadge, setSeekBadge] = useState(null); // "-10s" | "+10s"
+  const [upgradingFull, setUpgradingFull] = useState(false);
 
   useEffect(() => {
     const el = videoRef.current;
     if (!el) return;
     if (isActive && !videoError) {
-      el.currentTime = 0;
+      el.playbackRate = speed;
       const playPromise = el.play();
       if (playPromise && typeof playPromise.catch === "function") {
         playPromise.catch(() => {
@@ -60,9 +86,32 @@ function ReelCard({
     } else {
       el.pause();
     }
-  }, [isActive, videoError]);
+  }, [isActive, videoError, speed]);
 
-  const handleTapVideo = () => {
+  // Reset error & time when videoUrl changes (e.g. upgraded from preview to full HD)
+  useEffect(() => {
+    setVideoError(false);
+    setBuffering(true);
+    setCurrentTime(0);
+  }, [item.videoUrl]);
+
+  const showSeekFeedback = (label) => {
+    if (seekFeedbackTimerRef.current) clearTimeout(seekFeedbackTimerRef.current);
+    setSeekBadge(label);
+    seekFeedbackTimerRef.current = setTimeout(() => setSeekBadge(null), 650);
+  };
+
+  const seekBy = useCallback((delta) => {
+    const el = videoRef.current;
+    if (!el) return;
+    const maxDur = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : Infinity;
+    const nextTime = Math.max(0, Math.min(maxDur, (el.currentTime || 0) + delta));
+    el.currentTime = nextTime;
+    setCurrentTime(nextTime);
+    showSeekFeedback(delta > 0 ? `+${delta}s` : `${delta}s`);
+  }, []);
+
+  const togglePlayPause = useCallback(() => {
     const el = videoRef.current;
     if (!el) return;
     if (el.paused) {
@@ -72,14 +121,86 @@ function ReelCard({
       el.pause();
       setPaused(true);
     }
+  }, []);
+
+  // Keyboard shortcuts while this reel is active
+  useEffect(() => {
+    if (!isActive) return;
+    const onKey = (e) => {
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        seekBy(-10);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        seekBy(10);
+      } else if (e.key === " ") {
+        e.preventDefault();
+        togglePlayPause();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isActive, seekBy, togglePlayPause]);
+
+  // Double-tap left/right to seek -10s/+10s, single-tap to play/pause
+  const handleSurfaceClick = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
+    const side = relX < 0.35 ? "left" : relX > 0.65 ? "right" : "center";
+
+    const now = Date.now();
+    if (
+      side !== "center" &&
+      lastTapRef.current.side === side &&
+      now - lastTapRef.current.time < 300
+    ) {
+      if (singleTapTimerRef.current) clearTimeout(singleTapTimerRef.current);
+      lastTapRef.current = { time: 0, side: null };
+      seekBy(side === "left" ? -10 : 10);
+      return;
+    }
+
+    lastTapRef.current = { time: now, side };
+    if (singleTapTimerRef.current) clearTimeout(singleTapTimerRef.current);
+    singleTapTimerRef.current = setTimeout(() => {
+      togglePlayPause();
+    }, side === "center" ? 0 : 220);
   };
+
+  const handleScrub = (e) => {
+    const val = parseFloat(e.target.value);
+    setCurrentTime(val);
+    if (videoRef.current && Number.isFinite(val)) {
+      videoRef.current.currentTime = val;
+    }
+  };
+
+  const cycleSpeed = () => {
+    setSpeed((prev) => {
+      const next = SPEED_OPTIONS[(SPEED_OPTIONS.indexOf(prev) + 1) % SPEED_OPTIONS.length];
+      if (videoRef.current) videoRef.current.playbackRate = next;
+      return next;
+    });
+  };
+
+  const handleUpgradeClick = async () => {
+    if (!item.javtifulSlug || upgradingFull) return;
+    setUpgradingFull(true);
+    try {
+      await onUpgradeToFull(item.id, item.javtifulSlug);
+    } finally {
+      setUpgradingFull(false);
+    }
+  };
+
+  const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
 
   return (
     <div
       data-reel-index={index}
       className="relative w-full h-[100dvh] snap-start snap-always flex items-center justify-center bg-black overflow-hidden select-none"
     >
-      {/* Background blurred poster for atmosphere on portrait/landscape mismatch */}
+      {/* Background blurred poster for atmosphere */}
       {item.posterUrl && (
         <img
           src={item.posterUrl}
@@ -89,7 +210,7 @@ function ReelCard({
         />
       )}
 
-      {/* Video element (only mounted when within 1 slide of active view) */}
+      {/* Video element */}
       {shouldLoad && !videoError ? (
         <video
           ref={videoRef}
@@ -99,7 +220,20 @@ function ReelCard({
           playsInline
           muted={muted}
           preload={isActive ? "auto" : "metadata"}
-          onClick={handleTapVideo}
+          onClick={handleSurfaceClick}
+          onLoadedMetadata={(e) => {
+            const vid = e.currentTarget;
+            if (Number.isFinite(vid.duration)) setDuration(vid.duration);
+            vid.playbackRate = speed;
+          }}
+          onTimeUpdate={(e) => {
+            if (!isSeeking) {
+              setCurrentTime(e.currentTarget.currentTime || 0);
+              if (Number.isFinite(e.currentTarget.duration)) {
+                setDuration(e.currentTarget.duration);
+              }
+            }
+          }}
           onCanPlay={() => setBuffering(false)}
           onWaiting={() => setBuffering(true)}
           onPlaying={() => setBuffering(false)}
@@ -112,7 +246,7 @@ function ReelCard({
       ) : videoError ? (
         <div className="relative z-10 flex flex-col items-center justify-center p-8 text-center max-w-sm space-y-3">
           <AlertCircle size={36} className="text-rose-400" />
-          <p className="text-sm font-bold text-white">Klip Gagal Dimuat</p>
+          <p className="text-sm font-bold text-white">Video Gagal Dimuat</p>
           <p className="text-xs text-gray-400">
             Geser ke atas untuk video acak berikutnya atau buka sumber aslinya.
           </p>
@@ -140,6 +274,17 @@ function ReelCard({
         </div>
       )}
 
+      {/* Double-Tap Seek Ripple Badge */}
+      {seekBadge && (
+        <div
+          className={`absolute top-1/2 -translate-y-1/2 z-30 pointer-events-none px-4 py-2.5 rounded-2xl bg-black/75 backdrop-blur-md border border-white/20 text-white font-black text-base shadow-2xl ${
+            seekBadge.startsWith("-") ? "left-8 sm:left-16" : "right-8 sm:right-16"
+          }`}
+        >
+          {seekBadge}
+        </div>
+      )}
+
       {/* Buffering Spinner */}
       {isActive && buffering && !videoError && (
         <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
@@ -152,7 +297,7 @@ function ReelCard({
       {/* Paused Play Indicator */}
       {isActive && paused && !videoError && (
         <div
-          onClick={handleTapVideo}
+          onClick={togglePlayPause}
           className="absolute inset-0 z-20 flex items-center justify-center cursor-pointer"
         >
           <div className="w-16 h-16 rounded-full bg-black/60 backdrop-blur-md border border-white/20 flex items-center justify-center shadow-2xl">
@@ -161,44 +306,137 @@ function ReelCard({
         </div>
       )}
 
-      {/* Bottom Gradient & Metadata */}
-      <div className="absolute bottom-0 inset-x-0 z-20 p-4 sm:p-6 pb-8 sm:pb-8 bg-gradient-to-t from-black/95 via-black/55 to-transparent pointer-events-none">
-        <div className="max-w-2xl mx-auto pr-16 space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black uppercase tracking-wider shadow">
-              {item.source}
-            </span>
-            {item.duration && (
-              <span className="px-2 py-0.5 rounded-full bg-white/15 text-gray-200 text-[10px] font-mono">
-                {item.duration}
+      {/* Bottom Controls + Seekbar + Metadata Overlay */}
+      <div className="absolute bottom-0 inset-x-0 z-20 px-4 sm:px-6 pt-12 pb-5 sm:pb-6 bg-gradient-to-t from-black via-black/75 to-transparent pointer-events-none">
+        <div className="max-w-2xl mx-auto space-y-2.5">
+          {/* Quick Time Jump & Speed & Full Movie Switch */}
+          {!videoError && (
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pr-14 pointer-events-auto">
+              <button
+                type="button"
+                onClick={() => seekBy(-10)}
+                className="px-2.5 py-1.5 rounded-full bg-black/65 hover:bg-white/20 active:scale-95 backdrop-blur-md border border-white/15 text-[11px] font-bold text-white flex items-center gap-1 cursor-pointer"
+                title="Mundur 10 detik"
+              >
+                <RotateCcw size={12} /> 10s
+              </button>
+
+              <button
+                type="button"
+                onClick={() => seekBy(10)}
+                className="px-2.5 py-1.5 rounded-full bg-black/65 hover:bg-white/20 active:scale-95 backdrop-blur-md border border-white/15 text-[11px] font-bold text-white flex items-center gap-1 cursor-pointer"
+                title="Maju 10 detik"
+              >
+                10s <RotateCw size={12} />
+              </button>
+
+              <button
+                type="button"
+                onClick={cycleSpeed}
+                className="px-2.5 py-1.5 rounded-full bg-black/65 hover:bg-white/20 active:scale-95 backdrop-blur-md border border-white/15 text-[11px] font-mono font-bold text-cyan-300 flex items-center gap-1 cursor-pointer"
+                title="Kecepatan Putar"
+              >
+                <Gauge size={12} /> {speed}x
+              </button>
+
+              {item.canLoadFull && (
+                <button
+                  type="button"
+                  onClick={handleUpgradeClick}
+                  disabled={upgradingFull}
+                  className="px-3 py-1.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 active:scale-95 text-[11px] font-black text-black flex items-center gap-1.5 cursor-pointer shadow-lg disabled:opacity-60"
+                  title="Ganti klip preview ini ke film penuh HD langsung di sini"
+                >
+                  {upgradingFull ? (
+                    <Loader2 size={12} className="animate-spin" />
+                  ) : (
+                    <Film size={12} />
+                  )}
+                  <span>{upgradingFull ? "Memuat Full..." : "Putar Versi Full HD"}</span>
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Metadata */}
+          <div className="pr-16 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black uppercase tracking-wider shadow">
+                {item.source}
               </span>
-            )}
-            {item.author && (
-              <span className="text-xs font-bold text-cyan-300">{item.author}</span>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                  item.isFullVideo
+                    ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                    : "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                }`}
+              >
+                {item.isFullVideo ? "Full Video" : "Preview Klip"}
+              </span>
+              {item.duration && (
+                <span className="px-2 py-0.5 rounded-full bg-white/15 text-gray-200 text-[10px] font-mono">
+                  {item.duration}
+                </span>
+              )}
+              {item.author && (
+                <span className="text-xs font-bold text-cyan-300">{item.author}</span>
+              )}
+            </div>
+
+            <h2 className="text-sm sm:text-base font-bold text-white line-clamp-2 drop-shadow">
+              {item.title}
+            </h2>
+
+            {item.tags?.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {item.tags.slice(0, 4).map((t, idx) => (
+                  <span
+                    key={idx}
+                    className="text-[10px] text-gray-300 bg-white/10 px-2 py-0.5 rounded-md"
+                  >
+                    #{t}
+                  </span>
+                ))}
+              </div>
             )}
           </div>
 
-          <h2 className="text-sm sm:text-base font-bold text-white line-clamp-2 drop-shadow">
-            {item.title}
-          </h2>
-
-          {item.tags?.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {item.tags.slice(0, 4).map((t, idx) => (
-                <span
-                  key={idx}
-                  className="text-[10px] text-gray-300 bg-white/10 px-2 py-0.5 rounded-md"
-                >
-                  #{t}
-                </span>
-              ))}
+          {/* Interactive Seekbar & Live Timestamp */}
+          {!videoError && (
+            <div className="pt-1 space-y-1 pointer-events-auto">
+              <div className="flex items-center justify-between text-[10px] font-mono text-gray-300">
+                <span>{formatTime(currentTime)}</span>
+                <span>{duration > 0 ? formatTime(duration) : "--:--"}</span>
+              </div>
+              <div className="relative h-5 flex items-center group/seek">
+                <div className="w-full h-1.5 rounded-full bg-white/20 overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-rose-500 to-amber-400"
+                    style={{ width: `${progressPct}%` }}
+                  />
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={duration > 0 ? duration : 100}
+                  step={0.5}
+                  value={Math.min(currentTime, duration || 100)}
+                  onMouseDown={() => setIsSeeking(true)}
+                  onTouchStart={() => setIsSeeking(true)}
+                  onChange={handleScrub}
+                  onMouseUp={() => setIsSeeking(false)}
+                  onTouchEnd={() => setIsSeeking(false)}
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  aria-label="Geser waktu video"
+                />
+              </div>
             </div>
           )}
         </div>
       </div>
 
       {/* Right-Side Action Stack */}
-      <div className="absolute right-3 sm:right-6 bottom-24 sm:bottom-16 z-30 flex flex-col items-center gap-4">
+      <div className="absolute right-3 sm:right-6 bottom-28 sm:bottom-20 z-30 flex flex-col items-center gap-3.5">
         {/* Favorite */}
         <div className="flex flex-col items-center gap-1">
           <FavoriteButton
@@ -224,7 +462,11 @@ function ReelCard({
           className="flex flex-col items-center gap-1 cursor-pointer group"
         >
           <div className="p-3 rounded-full bg-black/55 hover:bg-white/20 backdrop-blur-md border border-white/15 text-white transition-all active:scale-90">
-            {muted ? <VolumeX size={20} className="text-rose-400" /> : <Volume2 size={20} className="text-cyan-400" />}
+            {muted ? (
+              <VolumeX size={20} className="text-rose-400" />
+            ) : (
+              <Volume2 size={20} className="text-cyan-400" />
+            )}
           </div>
           <span className="text-[10px] font-semibold text-gray-200 drop-shadow">
             {muted ? "Bisu" : "Suara"}
@@ -248,7 +490,7 @@ function ReelCard({
           <span className="text-[10px] font-semibold text-gray-200 drop-shadow">Unduh</span>
         </button>
 
-        {/* Open Source / Full Video */}
+        {/* Open Source / Full Video Page */}
         {item.detailLink && (
           <button
             type="button"
@@ -259,7 +501,7 @@ function ReelCard({
               <ExternalLink size={20} />
             </div>
             <span className="text-[10px] font-bold text-amber-300 drop-shadow max-w-[64px] text-center leading-tight">
-              {item.sourceKey === "javtiful" ? "Full HD" : "Buka"}
+              {item.sourceKey === "javtiful" ? "Halaman" : "Buka"}
             </span>
           </button>
         )}
@@ -282,7 +524,6 @@ export default function ReelsPage() {
 
   const containerRef = useRef(null);
 
-  // Hide bottom bar & desktop sidebar padding for full-bleed Reels viewport
   useEffect(() => {
     setIsReaderOpen(true);
     return () => setIsReaderOpen(false);
@@ -326,7 +567,6 @@ export default function ReelsPage() {
     loadInitial(source);
   }, [source, loadInitial]);
 
-  // Track visible slide using IntersectionObserver
   useEffect(() => {
     const container = containerRef.current;
     if (!container || items.length === 0) return;
@@ -367,7 +607,6 @@ export default function ReelsPage() {
     [items.length]
   );
 
-  // Desktop ArrowUp / ArrowDown navigation
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === "ArrowDown") {
@@ -384,10 +623,38 @@ export default function ReelsPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [activeIndex, scrollToReel]);
 
+  const handleUpgradeToFull = useCallback(async (itemId, slug) => {
+    try {
+      const detail = await getJavtifulDetail(slug);
+      const fullStream = detail?.streams?.[0]?.url;
+      if (fullStream) {
+        setItems((prev) =>
+          prev.map((it) =>
+            it.id === itemId
+              ? {
+                  ...it,
+                  videoUrl: fullStream,
+                  rawVideoUrl: fullStream,
+                  isFullVideo: true,
+                  canLoadFull: false,
+                }
+              : it
+          )
+        );
+      }
+    } catch (err) {
+      console.warn("Gagal upgrade ke full HD:", err.message);
+    }
+  }, []);
+
   const handleDownload = async (item) => {
     if (!item?.videoUrl) return;
     setDownloadingId(item.id);
-    const filename = getSafeFilename(item.title || "apicos_reel", item.rawVideoUrl || item.videoUrl, "video");
+    const filename = getSafeFilename(
+      item.title || "apicos_reel",
+      item.rawVideoUrl || item.videoUrl,
+      "video"
+    );
     try {
       await downloadMedia(item.videoUrl, filename);
     } catch (err) {
@@ -480,7 +747,7 @@ export default function ReelsPage() {
         <div className="w-full h-full flex flex-col items-center justify-center gap-3">
           <Loader2 size={40} className="text-rose-500 animate-spin" />
           <p className="text-xs font-mono uppercase tracking-widest text-gray-400">
-            Mengumpulkan Video Acak...
+            Mengumpulkan Video Full &amp; Klip Acak...
           </p>
         </div>
       ) : items.length === 0 ? (
@@ -515,6 +782,7 @@ export default function ReelsPage() {
               onDownload={handleDownload}
               downloading={downloadingId === item.id}
               onOpenDetail={(link) => navigate(link)}
+              onUpgradeToFull={handleUpgradeToFull}
             />
           ))}
         </div>

@@ -1,7 +1,7 @@
 import { fetchWithDoH } from "./dohAgent.js";
 import { getRealbooruPosts, getRealbooruPost } from "./scraperRealbooru.js";
 import { getCoomerRecentPosts } from "./scraperCoomer.js";
-import { getJavtifulVideos } from "./scraperJavtiful.js";
+import { getJavtifulVideos, getJavtifulDetail } from "./scraperJavtiful.js";
 import { scrapePorn3dxList, scrapePorn3dxDetail } from "./scraperPorn3dx.js";
 import { filterBlockedItems } from "./contentFilter.js";
 
@@ -50,6 +50,7 @@ async function fetchRule34Reels(limit = 6) {
     detailLink: "/rule34",
     detailLabel: "Buka Rule34",
     score: p.score || 0,
+    isFullVideo: true,
   }));
 }
 
@@ -80,6 +81,7 @@ async function fetchRealbooruReels(limit = 4) {
           : "",
         detailLink: `/realbooru`,
         detailLabel: "Buka Realbooru",
+        isFullVideo: true,
       };
     })
   );
@@ -91,7 +93,7 @@ async function fetchRealbooruReels(limit = 4) {
 }
 
 /**
- * Fetch random JAV preview clips from Javtiful (linking directly to full HD video!)
+ * Fetch random JAV clips + pre-resolve 2 full-length HD JAV videos directly for Reels
  */
 async function fetchJavtifulReels(limit = 6) {
   const sorts = ["popular_week", "most_viewed", "most_liked", "added_week"];
@@ -99,21 +101,38 @@ async function fetchJavtifulReels(limit = 6) {
   const page = randomInt(1, 10);
 
   const res = await getJavtifulVideos({ page, sort });
-  const withPreview = shuffleArray((res?.videos || []).filter((v) => v.preview_url));
+  const picked = shuffleArray((res?.videos || []).filter((v) => v.preview_url || v.slug)).slice(0, limit);
 
-  return withPreview.slice(0, limit).map((v) => ({
-    id: `jt-${v.id}`,
-    source: "Javtiful",
-    sourceKey: "javtiful",
-    title: v.title,
-    tags: [v.type, v.quality, v.duration].filter(Boolean),
-    videoUrl: v.preview_url,
-    rawVideoUrl: v.raw_preview_url || v.preview_url,
-    posterUrl: v.cover_url,
-    detailLink: `/javtiful/${encodeURIComponent(v.slug)}`,
-    detailLabel: "Tonton Full HD",
-    duration: v.duration,
-  }));
+  // Resolve full HD stream for up to 2 items right away so Reels immediately includes full movies
+  const fullTargetCount = Math.min(2, picked.length);
+  const fullDetails = await Promise.allSettled(
+    picked.slice(0, fullTargetCount).map((v) => getJavtifulDetail(v.slug))
+  );
+
+  return picked.map((v, idx) => {
+    let resolvedFullUrl = null;
+    if (idx < fullTargetCount && fullDetails[idx]?.status === "fulfilled") {
+      resolvedFullUrl = fullDetails[idx].value?.streams?.[0]?.url || null;
+    }
+
+    const isFull = Boolean(resolvedFullUrl);
+    return {
+      id: `jt-${v.id}`,
+      source: "Javtiful",
+      sourceKey: "javtiful",
+      title: v.title,
+      tags: [v.type, v.quality, v.duration].filter(Boolean),
+      videoUrl: resolvedFullUrl || v.preview_url,
+      rawVideoUrl: resolvedFullUrl || v.raw_preview_url || v.preview_url,
+      posterUrl: v.cover_url,
+      detailLink: `/javtiful/${encodeURIComponent(v.slug)}`,
+      detailLabel: "Halaman JAV",
+      duration: v.duration,
+      javtifulSlug: v.slug,
+      isFullVideo: isFull,
+      canLoadFull: !isFull,
+    };
+  });
 }
 
 /**
@@ -138,6 +157,7 @@ async function fetchCoomerReels(limit = 5) {
       detailLink: `/coomer/${encodeURIComponent(p.service)}/${encodeURIComponent(p.user)}`,
       detailLabel: `Profil @${p.user}`,
       author: `@${p.user}`,
+      isFullVideo: true,
     };
   });
 }
@@ -173,6 +193,7 @@ async function fetchPorn3dxReels(limit = 3) {
         posterUrl: item.cover_url || detail?.cover_url || "",
         detailLink: `/porn3dx/${encodeURIComponent(slug)}`,
         detailLabel: "Tonton di Porn3dx",
+        isFullVideo: true,
       };
     })
   );
