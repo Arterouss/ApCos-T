@@ -1,7 +1,7 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Home, Search, Heart, Menu } from "lucide-react";
+import { Home, Search, Heart, Menu, Flame } from "lucide-react";
 import { usePortalMode } from "../context/PortalContext";
 
 export default function MobileBottomNav({ onOpenSidebar, onOpenSearch }) {
@@ -12,9 +12,10 @@ export default function MobileBottomNav({ onOpenSidebar, onOpenSearch }) {
   const neonGlow = "rgba(255, 45, 85, 0.4)";
 
   const isHome = location.pathname === "/";
+  const isReels = location.pathname === "/reels";
   const isFavorites = location.pathname === "/favorites";
 
-  // Sembunyikan bottom navigation saat membaca manga/manhwa/nhentai agar tidak menghalangi panel bacaan
+  // Sembunyikan bottom navigation saat membaca manga/manhwa/nhentai atau menonton Reels/Video penuh
   if (
     isReaderOpen ||
     location.pathname.startsWith("/doujin/chapter") ||
@@ -79,7 +80,34 @@ export default function MobileBottomNav({ onOpenSidebar, onOpenSearch }) {
           <span className="text-[10px] font-bold tracking-tight">Cari</span>
         </button>
 
-        {/* 3. Favorit */}
+        {/* 3. Reels (Featured Center Action) */}
+        <Link
+          to="/reels"
+          className="relative -top-2 flex flex-col items-center group cursor-pointer"
+          aria-label="Buka Reels"
+          title="Reels Swipe Video Acak"
+        >
+          <div
+            className="w-11 h-11 rounded-2xl flex items-center justify-center shadow-xl transition-all duration-300 group-active:scale-90"
+            style={{
+              background: "linear-gradient(135deg, #ff2d55, #ff6b35)",
+              boxShadow: `0 4px 20px ${neonGlow}`,
+            }}
+          >
+            <Flame size={20} className="text-white fill-white/20" />
+          </div>
+          <span
+            className="text-[9px] font-black tracking-wider uppercase mt-1 px-1.5 rounded-full"
+            style={{
+              color: isReels ? "#ffffff" : neon,
+              background: `${neon}18`,
+            }}
+          >
+            Reels
+          </span>
+        </Link>
+
+        {/* 4. Favorit */}
         <Link
           to="/favorites"
           className={`relative flex flex-col items-center gap-1 py-1 px-3 rounded-2xl transition-all cursor-pointer ${
@@ -110,7 +138,7 @@ export default function MobileBottomNav({ onOpenSidebar, onOpenSearch }) {
           </span>
         </Link>
 
-        {/* 4. Menu Drawer */}
+        {/* 5. Menu Drawer */}
         <button
           onClick={onOpenSidebar}
           className="relative flex flex-col items-center gap-1 py-1 px-3 rounded-2xl text-gray-400 hover:text-white transition-all cursor-pointer"

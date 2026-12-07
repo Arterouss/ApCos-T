@@ -25,6 +25,7 @@ import { getHanimeSearch } from "../services/hanimeTvService";
 import { fetchNhentaiGalleries } from "../services/nhentaiService";
 import { getDoujinList } from "../services/doujinService";
 import { getCavPornSearch } from "../services/cavpornService";
+import { getJavtifulList } from "../services/javtifulService";
 import { filterBlockedItems, filterBlockedTags } from "../utils/contentFilter";
 
 const QUICK_TAGS = filterBlockedTags([
@@ -47,6 +48,7 @@ const SOURCE_CONFIG = {
   nhentai: { label: "Nhentai", color: "from-pink-500 to-rose-500", badge: "bg-pink-500/20 text-pink-300 border-pink-500/30" },
   doujin: { label: "DoujinDesu", color: "from-amber-500 to-orange-500", badge: "bg-amber-500/20 text-amber-300 border-amber-500/30" },
   cavporn: { label: "CavPorn", color: "from-cyan-500 to-blue-600", badge: "bg-cyan-500/20 text-cyan-300 border-cyan-500/30" },
+  javtiful: { label: "Javtiful", color: "from-amber-500 to-rose-600", badge: "bg-amber-500/20 text-amber-300 border-amber-500/30" },
   personal_photo: { label: "Foto Telegram", color: "from-blue-500 to-emerald-500", badge: "bg-blue-500/20 text-blue-300 border-blue-500/30" },
 };
 
@@ -252,7 +254,29 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
           }
         })(),
 
-        // 7. Personal Telegram Photos
+        // 7. Javtiful
+        (async () => {
+          try {
+            const data = await getJavtifulList({ page: 1, search: q });
+            const list = data?.videos || [];
+            return list.slice(0, 15).map((item) => ({
+              id: `jt-${item.id}`,
+              source: "javtiful",
+              title: item.title,
+              thumbnail: item.cover_url,
+              duration: item.duration,
+              extra: item.quality || "HD",
+              onClick: () => {
+                navigate(`/javtiful/${encodeURIComponent(item.slug)}`);
+                onClose();
+              },
+            }));
+          } catch {
+            return [];
+          }
+        })(),
+
+        // 8. Personal Telegram Photos
         (async () => {
           try {
             const photos = await getPersonalPhotos();

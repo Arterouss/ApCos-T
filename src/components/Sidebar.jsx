@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link, useLocation } from "react-router-dom";
-import { X, ChevronDown, Image, Book, Camera, Video, Heart, Sparkles, Film, Search, Home, Users, FolderArchive, Lock, EyeOff } from "lucide-react";
+import { X, ChevronDown, Image, Book, Camera, Video, Heart, Sparkles, Film, Search, Home, Users, FolderArchive, Lock, EyeOff, Flame } from "lucide-react";
 import { useVault } from "../context/VaultContext";
 
 // ── Menu Inti ApiCos ────────────────────────────────────────────────────
@@ -24,8 +24,10 @@ const coreMenuCategories = [
   {
     title: "Cinema & Video",
     items: [
-      { name: "HentaiPlay", path: "/hentaiplay", icon: <Film size={18} /> },
+      { name: "Reels (Swipe)", path: "/reels", icon: <Flame size={18} /> },
+      { name: "Javtiful (JAV HD)", path: "/javtiful", icon: <Film size={18} /> },
       { name: "Jav.Guru", path: "/hanimetv", icon: <Film size={18} /> },
+      { name: "HentaiPlay", path: "/hentaiplay", icon: <Film size={18} /> },
       { name: "Porn3dx (3D)", path: "/porn3dx", icon: <Film size={18} /> },
       { name: "CavPorn", path: "/cavporn", icon: <Video size={18} /> },
       { name: "Rule34", path: "/rule34", icon: <Image size={18} /> },

@@ -152,10 +152,12 @@ export default function FavoritesPage({ onOpenSidebar }) {
           type.includes("jav") ||
           type.includes("hentai") ||
           type.includes("3d") ||
+          type.includes("reels") ||
           source.includes("cavporn") ||
           source.includes("hentaiplay") ||
           source.includes("porn3dx") ||
-          source.includes("jav.guru")
+          source.includes("jav.guru") ||
+          source.includes("javtiful")
         );
       }
 

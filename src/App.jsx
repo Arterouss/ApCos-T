@@ -43,6 +43,9 @@ const FavoritesPage = lazy(() => import("./pages/FavoritesPage"));
 const PersonalVideoPage = lazy(() => import("./pages/PersonalVideoPage"));
 const PersonalPhotoPage = lazy(() => import("./pages/PersonalPhotoPage"));
 const RealbooruPage = lazy(() => import("./pages/RealbooruPage"));
+const JavtifulPage = lazy(() => import("./pages/JavtifulPage"));
+const JavtifulDetailPage = lazy(() => import("./pages/JavtifulDetailPage"));
+const ReelsPage = lazy(() => import("./pages/ReelsPage"));
 
 const PageLoader = () => (
   <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-gray-400">
@@ -148,6 +151,10 @@ const AnimatedRoutes = ({ onOpenSidebar }) => {
           path="/realbooru"
           element={<RealbooruPage onOpenSidebar={onOpenSidebar} />}
         />
+
+        <Route path="/reels" element={<ReelsPage />} />
+        <Route path="/javtiful" element={<JavtifulPage onOpenSidebar={onOpenSidebar} />} />
+        <Route path="/javtiful/*" element={<JavtifulDetailPage />} />
 
         <Route path="/anime" element={<Navigate to="/" replace />} />
         <Route path="/anime/*" element={<Navigate to="/" replace />} />

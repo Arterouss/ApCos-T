@@ -1449,9 +1449,18 @@ app.get("/api/proxy", async (req, res) => {
       headers["Cookie"] = req.headers.cookie;
     }
 
-    // Forward Range header if present (Critical for video seeking/buffering)
+    // Forward Range header if present (Cap chunk size to 2.5MB for Vercel payload limit)
     if (req.headers.range) {
-      headers["Range"] = req.headers.range;
+      const m = req.headers.range.match(/bytes=(\d+)-(\d*)/);
+      if (m) {
+        const MAX_CHUNK = 2.5 * 1024 * 1024;
+        const start = parseInt(m[1], 10);
+        const reqEnd = m[2] ? parseInt(m[2], 10) : start + MAX_CHUNK - 1;
+        const cappedEnd = Math.min(reqEnd, start + MAX_CHUNK - 1);
+        headers["Range"] = `bytes=${start}-${cappedEnd}`;
+      } else {
+        headers["Range"] = req.headers.range;
+      }
     }
 
     if (req.headers["x-version"]) {
@@ -1461,9 +1470,20 @@ app.get("/api/proxy", async (req, res) => {
     let response;
     try {
       console.log(`[Proxy] Attempting Direct: ${decodedUrl}`);
-      response = await fetch(decodedUrl, { headers, redirect: "manual" });
+      response = await fetch(decodedUrl, { headers, redirect: "manual", timeout: 10000 });
     } catch (e) {
       console.warn(`[Proxy] Direct Fetch Error: ${e.message}`);
+    }
+
+    // Fallback 0: Try DoH Direct if standard fetch failed (ISP DNS block)
+    if (!response) {
+      try {
+        const { fetchWithDoH } = await import("./_lib/dohAgent.js");
+        console.log(`[Proxy] Trying DoH Direct: ${decodedUrl}`);
+        response = await fetchWithDoH(decodedUrl, { headers, redirect: "manual", timeout: 15000 });
+      } catch (dohErr) {
+        console.warn(`[Proxy] DoH Direct Error: ${dohErr.message}`);
+      }
     }
 
     // Fallback if direct failed or returned 403/404 (and not a redirect)
@@ -3472,6 +3492,59 @@ app.post("/api/favorites/sync", async (req, res) => {
     const data = await saveCloudFavorites(syncKey, favorites, mode);
     res.json({ success: true, ...data });
   } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ==========================================
+// JAVTIFUL STREAMING ROUTES (Additional JAV Source)
+// ==========================================
+app.get("/api/javtiful/list", async (req, res) => {
+  try {
+    const { page = 1, search = "", sort = "popular_week", category = "" } = req.query;
+    const { getJavtifulVideos } = await import("./_lib/scraperJavtiful.js");
+    const data = await getJavtifulVideos({
+      page: parseInt(page, 10) || 1,
+      search,
+      sort,
+      category,
+    });
+    res.json({ success: true, ...data });
+  } catch (error) {
+    console.error("[Javtiful List Error]", error.message);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.get("/api/javtiful/detail", async (req, res) => {
+  try {
+    const { slug } = req.query;
+    if (!slug) return res.status(400).json({ success: false, error: "Missing slug" });
+    const { getJavtifulDetail } = await import("./_lib/scraperJavtiful.js");
+    const data = await getJavtifulDetail(slug);
+    res.json({ success: true, data });
+  } catch (error) {
+    console.error("[Javtiful Detail Error]", error.message);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.get("/api/javtiful/stream", async (req, res) => {
+  const { streamJavtifulMedia } = await import("./_lib/scraperJavtiful.js");
+  return streamJavtifulMedia(req, res);
+});
+
+// ==========================================
+// REELS RANDOM VERTICAL FEED ROUTE
+// ==========================================
+app.get("/api/reels/feed", async (req, res) => {
+  try {
+    const { source = "all" } = req.query;
+    const { getRandomReelsFeed } = await import("./_lib/reelsFeed.js");
+    const data = await getRandomReelsFeed({ source: String(source || "all") });
+    res.json({ success: true, ...data });
+  } catch (error) {
+    console.error("[Reels Feed Error]", error.message);
     res.status(500).json({ success: false, error: error.message });
   }
 });
