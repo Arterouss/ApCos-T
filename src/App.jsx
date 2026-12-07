@@ -4,6 +4,7 @@ import {
   Routes,
   Route,
   useLocation,
+  useNavigationType,
   Navigate
 } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
@@ -54,12 +55,34 @@ const PageLoader = () => (
   </div>
 );
 
-// Scroll to top setiap pindah halaman utama (bukan saat pagination)
+const RESTORABLE_CATALOG_ROUTES = new Set([
+  "/favorites",
+  "/personal",
+  "/personal-photo",
+  "/hanimetv",
+  "/porn3dx",
+  "/hentaiplay",
+  "/rule34",
+  "/coomer",
+  "/fapello",
+  "/balbums",
+  "/cosplay",
+  "/cavporn",
+  "/doujin",
+  "/nhentai",
+  "/realbooru",
+  "/javtiful",
+]);
+
+// Jangan reset scroll ke atas saat user tekan Back (POP) atau kembali ke halaman katalog yang punya scroll restoration
 const ScrollToTop = () => {
   const location = useLocation();
+  const navType = useNavigationType();
   useEffect(() => {
+    if (navType === "POP") return;
+    if (RESTORABLE_CATALOG_ROUTES.has(location.pathname)) return;
     window.scrollTo({ top: 0, behavior: "instant" });
-  }, [location.pathname]);
+  }, [location.pathname, navType]);
   return null;
 };
 

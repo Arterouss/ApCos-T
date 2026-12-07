@@ -1,15 +1,22 @@
 import { useState, useCallback } from "react";
 import { filterBlockedItems } from "../utils/contentFilter";
+import {
+  usePersistentState,
+  getCachedFeed,
+  setCachedFeed,
+  resetScrollFor,
+} from "./usePersistentState";
 
 const API_BASE = "http://localhost:3001/api/rule34video";
 
 export const useRule34Video = () => {
-  const [videos, setVideos] = useState([]);
+  const initialCache = getCachedFeed("rule34_videos");
+  const [videos, setVideos] = useState(() => initialCache?.videos || []);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [hasMore, setHasMore] = useState(true);
-  const [page, setPage] = useState(1);
-  const [currentSearch, setCurrentSearch] = useState("");
+  const [hasMore, setHasMore] = useState(() => initialCache?.hasMore ?? true);
+  const [page, setPage] = usePersistentState("rule34_video_page", 1);
+  const [currentSearch, setCurrentSearch] = usePersistentState("rule34_video_search", "");
 
   const searchVideos = useCallback(async (query = "") => {
     try {
@@ -17,20 +24,28 @@ export const useRule34Video = () => {
       setError(null);
       setPage(1);
       setCurrentSearch(query);
+      resetScrollFor("rule34");
 
       const res = await fetch(`${API_BASE}/list?page=1&search=${encodeURIComponent(query)}`);
       if (!res.ok) throw new Error("Failed to fetch videos");
       
       const data = await res.json();
-      setVideos(filterBlockedItems(data.videos || []));
+      const filtered = filterBlockedItems(data.videos || []);
+      setVideos(filtered);
       setHasMore(data.hasMore);
+      setCachedFeed("rule34_videos", {
+        search: query,
+        page: 1,
+        hasMore: data.hasMore,
+        videos: filtered,
+      });
     } catch (err) {
       setError(err.message);
       setVideos([]);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [setPage, setCurrentSearch]);
 
   const goToPage = useCallback(async (newPage) => {
     if (loading) return;
@@ -43,9 +58,16 @@ export const useRule34Video = () => {
       
       const data = await res.json();
       
-      setVideos(filterBlockedItems(data.videos || []));
+      const filtered = filterBlockedItems(data.videos || []);
+      setVideos(filtered);
       setHasMore(data.hasMore);
       setPage(newPage);
+      setCachedFeed("rule34_videos", {
+        search: currentSearch,
+        page: newPage,
+        hasMore: data.hasMore,
+        videos: filtered,
+      });
       
       // Scroll to top
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -54,7 +76,7 @@ export const useRule34Video = () => {
     } finally {
       setLoading(false);
     }
-  }, [currentSearch, loading]);
+  }, [currentSearch, loading, setPage]);
 
   const getVideoDetail = useCallback(async (slug) => {
     try {

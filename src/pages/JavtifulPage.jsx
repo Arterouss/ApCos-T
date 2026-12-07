@@ -19,6 +19,13 @@ import {
 import { getJavtifulList } from "../services/javtifulService";
 import FavoriteButton from "../components/FavoriteButton";
 import { filterBlockedItems } from "../utils/contentFilter";
+import {
+  usePersistentState,
+  useScrollRestoration,
+  getCachedFeed,
+  setCachedFeed,
+  resetScrollFor,
+} from "../hooks/usePersistentState";
 
 const SORT_OPTIONS = [
   { id: "popular_week", label: "Populer Minggu Ini", icon: Flame },
@@ -127,23 +134,42 @@ function JavtifulCard({ item, onClick }) {
 
 export default function JavtifulPage() {
   const navigate = useNavigate();
-  const [videos, setVideos] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
-  const [sort, setSort] = useState("popular_week");
-  const [category, setCategory] = useState("");
-  const [searchInput, setSearchInput] = useState("");
-  const [search, setSearch] = useState("");
+  const [page, setPage] = usePersistentState("javtiful_page", 1);
+  const [sort, setSort] = usePersistentState("javtiful_sort", "popular_week");
+  const [category, setCategory] = usePersistentState("javtiful_category", "");
+  const [search, setSearch] = usePersistentState("javtiful_search", "");
+  const [searchInput, setSearchInput] = useState(search);
 
-  const fetchData = useCallback(async () => {
+  const cacheKey = `javtiful:${page}:${sort}:${category}:${search}`;
+  const cached = getCachedFeed(cacheKey);
+
+  const [videos, setVideos] = useState(cached?.videos || []);
+  const [loading, setLoading] = useState(!cached);
+  const [error, setError] = useState(null);
+  const [hasMore, setHasMore] = useState(cached?.hasMore ?? true);
+
+  useScrollRestoration("javtiful", !loading);
+
+  const fetchData = useCallback(async (forceRefresh = false) => {
+    const key = `javtiful:${page}:${sort}:${category}:${search}`;
+    if (!forceRefresh) {
+      const hit = getCachedFeed(key);
+      if (hit) {
+        setVideos(hit.videos);
+        setHasMore(hit.hasMore);
+        setLoading(false);
+        return;
+      }
+    }
     setLoading(true);
     setError(null);
     try {
       const res = await getJavtifulList({ page, search, sort, category });
-      setVideos(filterBlockedItems(res.videos || []));
-      setHasMore(Boolean(res.hasMore));
+      const cleanList = filterBlockedItems(res.videos || []);
+      const more = Boolean(res.hasMore);
+      setVideos(cleanList);
+      setHasMore(more);
+      setCachedFeed(key, { videos: cleanList, hasMore: more });
     } catch (err) {
       setError(err.response?.data?.error || err.message || "Gagal memuat katalog Javtiful.");
     } finally {
@@ -153,13 +179,14 @@ export default function JavtifulPage() {
 
   useEffect(() => {
     fetchData();
-    window.scrollTo({ top: 0, behavior: "smooth" });
   }, [fetchData]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
+    resetScrollFor("javtiful");
     setSearch(searchInput.trim());
     setPage(1);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   return (
@@ -312,7 +339,11 @@ export default function JavtifulPage() {
           <div className="flex items-center justify-center gap-3 pt-4">
             <button
               type="button"
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              onClick={() => {
+                resetScrollFor("javtiful");
+                setPage((p) => Math.max(1, p - 1));
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
               disabled={page <= 1}
               className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 disabled:opacity-30 border border-white/10 text-xs font-semibold flex items-center gap-1 cursor-pointer"
             >
@@ -323,7 +354,11 @@ export default function JavtifulPage() {
             </span>
             <button
               type="button"
-              onClick={() => setPage((p) => p + 1)}
+              onClick={() => {
+                resetScrollFor("javtiful");
+                setPage((p) => p + 1);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
               disabled={!hasMore}
               className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 disabled:opacity-30 border border-white/10 text-xs font-semibold flex items-center gap-1 cursor-pointer"
             >

@@ -12,9 +12,14 @@ import Rule34VideoCard from "../components/Rule34/Rule34VideoCard";
 import Rule34VideoViewer from "../components/Rule34/Rule34VideoViewer";
 import { useModalBack } from "../hooks/useModalBack";
 import { filterBlockedTags } from "../utils/contentFilter";
+import {
+  usePersistentState,
+  useScrollRestoration,
+  getCachedFeed,
+} from "../hooks/usePersistentState";
 
 export default function Rule34Page({ onOpenSidebar }) {
-  const [mode, setMode] = useState("images"); // 'images' | 'videos'
+  const [mode, setMode] = usePersistentState("rule34_mode", "images"); // 'images' | 'videos'
 
   // Images State
   const { posts, loading, hasMore, loadMore, searchPosts, currentTag } =
@@ -42,6 +47,8 @@ export default function Rule34Page({ onOpenSidebar }) {
   };
   useModalBack(activeModal, closeActiveModal);
 
+  useScrollRestoration("rule34", mode === "images" ? !loading : !videoLoading);
+
   useEffect(() => {
     let isMounted = true;
     getRule34Tags(15)
@@ -50,8 +57,12 @@ export default function Rule34Page({ onOpenSidebar }) {
       })
       .catch((e) => console.error("Failed to load tags", e));
 
-    searchPosts("");
-    searchVideos("");
+    if (!getCachedFeed("rule34_posts")?.posts?.length) {
+      searchPosts(currentTag || "");
+    }
+    if (!getCachedFeed("rule34_videos")?.videos?.length) {
+      searchVideos(videoSearch || "");
+    }
 
     // Auto-open if query param is provided (e.g. from Favorites)
     const params = new URLSearchParams(window.location.search);

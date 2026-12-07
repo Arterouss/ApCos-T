@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { getHanimeTrending, getHanimeSearch } from "../services/hanimeTvService";
@@ -6,6 +6,13 @@ import { Flame, Play, Tag, Sparkles, ChevronLeft, ChevronRight, Film } from "luc
 import SearchBar from "../components/SearchBar";
 import GlassCard from "../components/GlassCard";
 import { filterBlockedItems, filterBlockedTags } from "../utils/contentFilter";
+import {
+  usePersistentState,
+  useScrollRestoration,
+  getCachedFeed,
+  setCachedFeed,
+  resetScrollFor,
+} from "../hooks/usePersistentState";
 
 const POPULAR_TAGS = filterBlockedTags([
   "Uncensored", "Creampie", "MILF", "Schoolgirl", "Maid", "Incest",
@@ -14,11 +21,17 @@ const POPULAR_TAGS = filterBlockedTags([
 ]);
 
 export default function HanimeTvPage({ onOpenSidebar }) {
-  const [data, setData] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(0);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [page, setPage] = usePersistentState("hanimetv_page", 0);
+  const [searchQuery, setSearchQuery] = usePersistentState("hanimetv_search", "");
+  const [debouncedQuery, setDebouncedQuery] = usePersistentState("hanimetv_debounced", "");
+
+  const cacheKey = `hanimetv:${page}:${debouncedQuery}`;
+  const cached = getCachedFeed(cacheKey);
+  const [data, setData] = useState(cached || []);
+  const [loading, setLoading] = useState(!cached);
+  const prevQueryRef = useRef(debouncedQuery);
+
+  useScrollRestoration("hanimetv", !loading);
 
   // Debounce search query
   useEffect(() => {
@@ -26,15 +39,22 @@ export default function HanimeTvPage({ onOpenSidebar }) {
       setDebouncedQuery(searchQuery);
     }, 500);
     return () => clearTimeout(timer);
-  }, [searchQuery]);
+  }, [searchQuery, setDebouncedQuery]);
 
   const fetchData = useCallback(
-    async (pageNum) => {
+    async (pageNum, queryVal) => {
+      const key = `hanimetv:${pageNum}:${queryVal}`;
+      const hit = getCachedFeed(key);
+      if (hit) {
+        setData(hit);
+        setLoading(false);
+        return;
+      }
       setLoading(true);
       try {
         let results;
-        if (debouncedQuery) {
-          results = await getHanimeSearch(debouncedQuery, pageNum);
+        if (queryVal) {
+          results = await getHanimeSearch(queryVal, pageNum);
         } else {
           results = await getHanimeTrending(pageNum, "month");
         }
@@ -44,7 +64,9 @@ export default function HanimeTvPage({ onOpenSidebar }) {
         else if (results && results.videos) newHits = results.videos;
         else if (Array.isArray(results)) newHits = results;
 
-        setData(filterBlockedItems(newHits));
+        const clean = filterBlockedItems(newHits);
+        setData(clean);
+        setCachedFeed(key, clean);
       } catch (error) {
         console.error("Failed to load hanime data", error);
         setData([]);
@@ -52,18 +74,25 @@ export default function HanimeTvPage({ onOpenSidebar }) {
         setLoading(false);
       }
     },
-    [debouncedQuery],
+    [],
   );
 
   useEffect(() => {
-    setPage(0);
-    fetchData(0);
-  }, [debouncedQuery, fetchData]);
+    // Only reset page to 0 when query actually changed by user (not when restoring on Back!)
+    if (prevQueryRef.current !== debouncedQuery) {
+      prevQueryRef.current = debouncedQuery;
+      resetScrollFor("hanimetv");
+      setPage(0);
+      fetchData(0, debouncedQuery);
+      return;
+    }
+    fetchData(page, debouncedQuery);
+  }, [debouncedQuery, page, fetchData, setPage]);
 
   const handlePageChange = (newPage) => {
     if (newPage < 0 || newPage === page || loading) return;
+    resetScrollFor("hanimetv");
     setPage(newPage);
-    fetchData(newPage);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 

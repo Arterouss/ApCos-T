@@ -24,6 +24,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useFavorites } from "../hooks/useFavorites";
+import { usePersistentState, useScrollRestoration } from "../hooks/usePersistentState";
 import {
   getDownloadableUrl,
   getSafeFilename,
@@ -49,12 +50,14 @@ export default function FavoritesPage({ onOpenSidebar }) {
     syncStatus,
     syncNow,
   } = useFavorites();
-  const [activeCategory, setActiveCategory] = useState("all");
-  const [searchQuery, setSearchQuery] = useState("");
+  const [activeCategory, setActiveCategory] = usePersistentState("fav_category", "all");
+  const [searchQuery, setSearchQuery] = usePersistentState("fav_search", "");
   const [downloadingId, setDownloadingId] = useState(null);
   const [toast, setToast] = useState(null);
   const [showSyncModal, setShowSyncModal] = useState(false);
   const [syncInput, setSyncInput] = useState(syncKey || "apicos-main");
+
+  useScrollRestoration("favorites", true);
 
   const fileInputRef = useRef(null);
   const toastTimeoutRef = useRef(null);

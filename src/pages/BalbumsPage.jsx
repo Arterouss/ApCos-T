@@ -17,7 +17,13 @@ import {
   Menu,
 } from "lucide-react";
 import { getBalbumsAlbums } from "../services/balbumsService";
-import { usePersistentState } from "../hooks/usePersistentState";
+import {
+  usePersistentState,
+  useScrollRestoration,
+  getCachedFeed,
+  setCachedFeed,
+  resetScrollFor,
+} from "../hooks/usePersistentState";
 import FavoriteButton from "../components/FavoriteButton";
 
 const SORTS = [
@@ -38,16 +44,30 @@ export default function BalbumsPage({ onOpenSidebar }) {
   const [search, setSearch] = usePersistentState("balbums_search", "");
   const [searchInput, setSearchInput] = useState(search);
   const [sort, setSort] = usePersistentState("balbums_sort", "latest");
-  const [mode, setMode] = useState("broad");
-  const [page, setPage] = useState(1);
+  const [mode, setMode] = usePersistentState("balbums_mode", "broad");
+  const [page, setPage] = usePersistentState("balbums_page", 1);
 
-  const [albums, setAlbums] = useState([]);
-  const [totalPages, setTotalPages] = useState(1);
-  const [hasMore, setHasMore] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = `balbums:${page}:${sort}:${mode}:${search}`;
+  const cached = getCachedFeed(cacheKey);
+
+  const [albums, setAlbums] = useState(cached?.albums || []);
+  const [totalPages, setTotalPages] = useState(cached?.totalPages || 1);
+  const [hasMore, setHasMore] = useState(cached?.hasMore || false);
+  const [loading, setLoading] = useState(!cached);
   const [error, setError] = useState(null);
 
+  useScrollRestoration("balbums", !loading);
+
   const fetchAlbums = useCallback(async () => {
+    const key = `balbums:${page}:${sort}:${mode}:${search}`;
+    const hit = getCachedFeed(key);
+    if (hit) {
+      setAlbums(hit.albums);
+      setTotalPages(hit.totalPages);
+      setHasMore(hit.hasMore);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -58,9 +78,15 @@ export default function BalbumsPage({ onOpenSidebar }) {
         page,
         per: 20,
       });
-      setAlbums(res.albums || []);
-      setTotalPages(res.totalPages || 1);
-      setHasMore(res.hasMore || false);
+      const dataObj = {
+        albums: res.albums || [],
+        totalPages: res.totalPages || 1,
+        hasMore: res.hasMore || false,
+      };
+      setAlbums(dataObj.albums);
+      setTotalPages(dataObj.totalPages);
+      setHasMore(dataObj.hasMore);
+      setCachedFeed(key, dataObj);
     } catch (err) {
       setError(err.response?.data?.error || err.message || "Gagal memuat album Bunkr.");
     } finally {
@@ -74,6 +100,7 @@ export default function BalbumsPage({ onOpenSidebar }) {
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
+    resetScrollFor("balbums");
     setSearch(searchInput.trim());
     setPage(1);
   };

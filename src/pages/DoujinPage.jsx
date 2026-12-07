@@ -5,6 +5,13 @@ import { getDoujinList } from "../services/doujinService";
 import { Book, Search, X, ChevronDown, ChevronUp, Tag, AlertTriangle, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 import { filterBlockedItems, filterBlockedTags } from "../utils/contentFilter";
 import FavoriteButton from "../components/FavoriteButton";
+import {
+  usePersistentState,
+  useScrollRestoration,
+  getCachedFeed,
+  setCachedFeed,
+  resetScrollFor,
+} from "../hooks/usePersistentState";
 
 // ── All available genre/tag chips ────────────────────────────────────────
 const ALL_TAGS = filterBlockedTags([
@@ -41,23 +48,29 @@ const ALL_TAGS = filterBlockedTags([
 const INITIAL_SHOW = 14;
 
 export default function DoujinPage() {
-  const [data, setData] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(1);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [page, setPage] = usePersistentState("doujin_page", 1);
+  const [searchQuery, setSearchQuery] = usePersistentState("doujin_search", "");
+  const [debouncedQuery, setDebouncedQuery] = usePersistentState("doujin_debounced", "");
   const [tagSearch, setTagSearch] = useState("");
-  const [activeType, setActiveType] = useState("");
-  const [activeGenre, setActiveGenre] = useState("");
+  const [activeType, setActiveType] = usePersistentState("doujin_type", "");
+  const [activeGenre, setActiveGenre] = usePersistentState("doujin_genre", "");
   const [showAllTags, setShowAllTags] = useState(false);
   const [error, setError] = useState(null);
   const tagInputRef = useRef(null);
+
+  const cacheKey = `doujin:${page}:${activeType}:${activeGenre}:${debouncedQuery}`;
+  const cached = getCachedFeed(cacheKey);
+  const [data, setData] = useState(cached || []);
+  const [loading, setLoading] = useState(!cached);
+  const prevFiltersRef = useRef(`${activeType}|${activeGenre}|${debouncedQuery}`);
+
+  useScrollRestoration("doujin", !loading);
 
   // Debounce main text search
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedQuery(searchQuery), 500);
     return () => clearTimeout(timer);
-  }, [searchQuery]);
+  }, [searchQuery, setDebouncedQuery]);
 
   const filteredTags = tagSearch.trim()
     ? ALL_TAGS.filter(t =>
@@ -66,12 +79,21 @@ export default function DoujinPage() {
       )
     : showAllTags ? ALL_TAGS : ALL_TAGS.slice(0, INITIAL_SHOW);
 
-  const fetchData = React.useCallback(async (pageNum) => {
+  const fetchData = React.useCallback(async (pageNum, typeVal, genreVal, queryVal) => {
+    const key = `doujin:${pageNum}:${typeVal}:${genreVal}:${queryVal}`;
+    const hit = getCachedFeed(key);
+    if (hit) {
+      setData(hit);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
-      const results = await getDoujinList(pageNum, activeType, activeGenre, debouncedQuery);
-      setData(filterBlockedItems(results || []));
+      const results = await getDoujinList(pageNum, typeVal, genreVal, queryVal);
+      const clean = filterBlockedItems(results || []);
+      setData(clean);
+      setCachedFeed(key, clean);
     } catch (err) {
       console.error("Failed to load Doujin data", err);
       setError("Gagal menghubungkan ke server Doujin. Kemungkinan terhalang proteksi server.");
@@ -79,12 +101,19 @@ export default function DoujinPage() {
     } finally {
       setLoading(false);
     }
-  }, [activeType, activeGenre, debouncedQuery]);
+  }, []);
 
   useEffect(() => {
-    setPage(1);
-    fetchData(1);
-  }, [debouncedQuery, activeType, activeGenre, fetchData]);
+    const currentFilterSig = `${activeType}|${activeGenre}|${debouncedQuery}`;
+    if (prevFiltersRef.current !== currentFilterSig) {
+      prevFiltersRef.current = currentFilterSig;
+      resetScrollFor("doujin");
+      setPage(1);
+      fetchData(1, activeType, activeGenre, debouncedQuery);
+      return;
+    }
+    fetchData(page, activeType, activeGenre, debouncedQuery);
+  }, [page, debouncedQuery, activeType, activeGenre, fetchData, setPage]);
 
   const handleTagClick = (tagValue) => {
     setActiveGenre(prev => prev === tagValue ? "" : tagValue);
@@ -431,9 +460,9 @@ export default function DoujinPage() {
               <div className="mt-14 flex justify-center items-center gap-3">
                 <button
                   onClick={() => {
+                    resetScrollFor("doujin");
                     const newPage = Math.max(1, page - 1);
                     setPage(newPage);
-                    fetchData(newPage);
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
                   disabled={page === 1}
@@ -456,9 +485,9 @@ export default function DoujinPage() {
                 </div>
                 <button
                   onClick={() => {
+                    resetScrollFor("doujin");
                     const newPage = page + 1;
                     setPage(newPage);
-                    fetchData(newPage);
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
                   className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer flex items-center gap-1.5 text-gray-300 hover:text-white"

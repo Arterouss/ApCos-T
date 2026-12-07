@@ -6,7 +6,13 @@ import {
   Heart, Sparkles, Image as ImageIcon, Video, Filter, Grid, Flame
 } from "lucide-react";
 import { getCoomerCreators, getCoomerPosts } from "../services/coomerService";
-import { usePersistentState } from "../hooks/usePersistentState";
+import {
+  usePersistentState,
+  useScrollRestoration,
+  getCachedFeed,
+  setCachedFeed,
+  resetScrollFor,
+} from "../hooks/usePersistentState";
 import FavoriteButton from "../components/FavoriteButton";
 
 const SERVICES = [
@@ -19,23 +25,39 @@ const SERVICES = [
 
 export default function CoomerPage({ onOpenSidebar }) {
   const navigate = useNavigate();
-  const [mode, setMode] = useState("creators"); // "creators" | "posts"
-  const [service, setService] = useState("all");
+  const [mode, setMode] = usePersistentState("coomer_mode", "creators"); // "creators" | "posts"
+  const [service, setService] = usePersistentState("coomer_service", "all");
   const [search, setSearch] = usePersistentState("coomer_search", "");
   const [searchInput, setSearchInput] = useState(search);
-  const [page, setPage] = useState(1);
-  const [creatorsData, setCreatorsData] = useState({ creators: [], total: 0, hasMore: false });
-  const [postsData, setPostsData] = useState({ posts: [], total: 0 });
-  const [loading, setLoading] = useState(true);
+  const [page, setPage] = usePersistentState("coomer_page", 1);
+
+  const cKey = `coomer:creators:${page}:${service}:${search}`;
+  const pKey = `coomer:posts:${page}`;
+  const cachedC = getCachedFeed(cKey);
+  const cachedP = getCachedFeed(pKey);
+
+  const [creatorsData, setCreatorsData] = useState(cachedC || { creators: [], total: 0, hasMore: false });
+  const [postsData, setPostsData] = useState(cachedP || { posts: [], total: 0 });
+  const [loading, setLoading] = useState(mode === "creators" ? !cachedC : !cachedP);
   const [error, setError] = useState(null);
+
+  useScrollRestoration("coomer", !loading);
 
   // Fetch Creators
   const fetchCreators = useCallback(async () => {
+    const key = `coomer:creators:${page}:${service}:${search}`;
+    const hit = getCachedFeed(key);
+    if (hit) {
+      setCreatorsData(hit);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
       const res = await getCoomerCreators(page, service, search, 40);
       setCreatorsData(res);
+      setCachedFeed(key, res);
     } catch (err) {
       setError(err.response?.data?.error || err.message || "Gagal memuat creators.");
     } finally {
@@ -45,12 +67,20 @@ export default function CoomerPage({ onOpenSidebar }) {
 
   // Fetch Recent Posts
   const fetchPosts = useCallback(async () => {
+    const key = `coomer:posts:${page}`;
+    const hit = getCachedFeed(key);
+    if (hit) {
+      setPostsData(hit);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
       const offset = (page - 1) * 30;
       const res = await getCoomerPosts(offset);
       setPostsData(res);
+      setCachedFeed(key, res);
     } catch (err) {
       setError(err.response?.data?.error || err.message || "Gagal memuat posts feed.");
     } finally {
@@ -64,13 +94,14 @@ export default function CoomerPage({ onOpenSidebar }) {
     } else {
       fetchPosts();
     }
-    window.scrollTo({ top: 0, behavior: "smooth" });
   }, [mode, fetchCreators, fetchPosts]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
+    resetScrollFor("coomer");
     setSearch(searchInput);
     setPage(1);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const clearSearch = () => {

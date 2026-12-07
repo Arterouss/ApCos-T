@@ -33,6 +33,7 @@ import {
 import { useVault } from "../context/VaultContext";
 import { usePortalMode } from "../context/PortalContext";
 import VaultPinGate, { ChangePinModal } from "../components/VaultPinGate";
+import { usePersistentState, useScrollRestoration } from "../hooks/usePersistentState";
 
 const STORAGE_KEY = "apicos_drive_folder_links";
 const PROGRESS_KEY = "apicos_drive_progress";
@@ -105,9 +106,11 @@ function PersonalVideoVault() {
   const [progressMap, setProgressMap] = useState(loadAllProgress);
 
   const [showManageModal, setShowManageModal] = useState(false);
-  const [activeDriveFilter, setActiveDriveFilter] = useState("all");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [sortBy, setSortBy] = useState("newest"); // "newest" | "name" | "longest"
+  const [activeDriveFilter, setActiveDriveFilter] = usePersistentState("pv_drive_filter", "all");
+  const [searchQuery, setSearchQuery] = usePersistentState("pv_search", "");
+  const [sortBy, setSortBy] = usePersistentState("pv_sort", "newest"); // "newest" | "name" | "longest"
+
+  useScrollRestoration("personal_video", !loading);
 
   const videoRef = useRef(null);
   const lastSavedSecRef = useRef(0);

@@ -1,9 +1,14 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { Search, Book, Flame, X, ChevronDown, ChevronUp, Tag, Sparkles } from "lucide-react";
 import { useNhentai } from "../hooks/useNhentai";
 import NhentaiCard from "../components/Nhentai/NhentaiCard";
 import NhentaiViewer from "../components/Nhentai/NhentaiViewer";
 import { useModalBack } from "../hooks/useModalBack";
+import {
+  usePersistentState,
+  useScrollRestoration,
+  getCachedFeed,
+} from "../hooks/usePersistentState";
 
 // ── Tag chips ─────────────────────────────────────────────────────────────
 const ALL_TAGS = [
@@ -117,16 +122,26 @@ export default function NhentaiPage() {
     }
   }, []);
 
-  const [searchInput, setSearchInput] = useState("");
+  const [searchInput, setSearchInput] = usePersistentState("nhentai_search_input", "");
   const [tagSearch, setTagSearch] = useState("");
-  const [activeTag, setActiveTag] = useState("");
+  const [activeTag, setActiveTag] = usePersistentState("nhentai_active_tag", "");
   const [showAllTags, setShowAllTags] = useState(false);
 
-  useEffect(() => {
-    searchGalleries("", "");
-  }, [searchGalleries]);
+  useScrollRestoration("nhentai", !loading);
 
+  const didInitRef = useRef(false);
   useEffect(() => {
+    if (didInitRef.current) return;
+    didInitRef.current = true;
+    const cached = getCachedFeed("nhentai");
+    if (cached && cached.galleries?.length > 0) return;
+    searchGalleries(activeTag || searchInput || currentSearch || "", currentSort || "");
+  }, []);
+
+  const prevSearchInputRef = useRef(searchInput);
+  useEffect(() => {
+    if (prevSearchInputRef.current === searchInput) return;
+    prevSearchInputRef.current = searchInput;
     const t = setTimeout(() => {
       if (searchInput.trim()) {
         setActiveTag("");

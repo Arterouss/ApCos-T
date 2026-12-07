@@ -510,19 +510,32 @@ function ReelCard({
   );
 }
 
+// Cache in-memory feed & active slide index so returning via Back preserves exact reel position
+let reelsSessionCache = {
+  source: "all",
+  items: [],
+  activeIndex: 0,
+};
+
 export default function ReelsPage() {
   const navigate = useNavigate();
   const { setIsReaderOpen } = usePortalMode();
 
-  const [source, setSource] = useState("all");
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [source, setSource] = useState(reelsSessionCache.source || "all");
+  const [items, setItems] = useState(reelsSessionCache.items || []);
+  const [loading, setLoading] = useState((reelsSessionCache.items || []).length === 0);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [activeIndex, setActiveIndex] = useState(reelsSessionCache.activeIndex || 0);
   const [muted, setMuted] = useState(true);
   const [downloadingId, setDownloadingId] = useState(null);
 
   const containerRef = useRef(null);
+  const restoredScrollRef = useRef(false);
+
+  // Sync cache continuously
+  useEffect(() => {
+    reelsSessionCache = { source, items, activeIndex };
+  }, [source, items, activeIndex]);
 
   useEffect(() => {
     setIsReaderOpen(true);
@@ -532,6 +545,7 @@ export default function ReelsPage() {
   const loadInitial = useCallback(async (selectedSource) => {
     setLoading(true);
     setActiveIndex(0);
+    restoredScrollRef.current = true;
     try {
       const list = await getReelsFeed(selectedSource);
       setItems(list);
@@ -563,9 +577,20 @@ export default function ReelsPage() {
     }
   }, [source, loadingMore, loading]);
 
+  // Initial load ONLY when cache is empty
   useEffect(() => {
-    loadInitial(source);
-  }, [source, loadInitial]);
+    if (items.length === 0) {
+      loadInitial(source);
+    } else if (!restoredScrollRef.current && containerRef.current) {
+      restoredScrollRef.current = true;
+      const savedIdx = reelsSessionCache.activeIndex || 0;
+      const target = containerRef.current.querySelector(`[data-reel-index="${savedIdx}"]`);
+      if (target) {
+        target.scrollIntoView({ behavior: "instant" });
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -703,7 +728,12 @@ export default function ReelsPage() {
                 <button
                   key={f.id}
                   type="button"
-                  onClick={() => setSource(f.id)}
+                  onClick={() => {
+                    if (f.id !== source) {
+                      setSource(f.id);
+                      loadInitial(f.id);
+                    }
+                  }}
                   className={`px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer backdrop-blur-md ${
                     active
                       ? "bg-white text-black shadow"

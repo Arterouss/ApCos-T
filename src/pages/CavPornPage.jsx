@@ -10,23 +10,32 @@ import {
 } from "../services/cavpornService";
 import { Menu, Play, Clock, ThumbsUp, Tag, Grid, Filter, ChevronLeft, ChevronRight, X, Flame } from "lucide-react";
 import SearchBar from "../components/SearchBar";
-import { usePersistentState, useScrollRestoration } from "../hooks/usePersistentState";
+import {
+  usePersistentState,
+  useScrollRestoration,
+  getCachedFeed,
+  setCachedFeed,
+  resetScrollFor,
+} from "../hooks/usePersistentState";
 import { filterBlockedItems, filterBlockedTags } from "../utils/contentFilter";
 import FavoriteButton from "../components/FavoriteButton";
 
 export default function CavPornPage({ onOpenSidebar }) {
-  const [data, setData] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [page, setPage] = usePersistentState("cavporn_page", 1);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [searchQuery, setSearchQuery] = usePersistentState("cavporn_search", "");
+  const [debouncedQuery, setDebouncedQuery] = usePersistentState("cavporn_debounced", "");
   const [categories, setCategories] = useState([]);
   const [tags, setTags] = useState([]);
-  const [activeCategory, setActiveCategory] = useState(null);
+  const [activeCategory, setActiveCategory] = usePersistentState("cavporn_category", null);
   const [showCategories, setShowCategories] = useState(false);
   const [showTags, setShowTags] = useState(false);
 
-  useScrollRestoration("cavporn");
+  const cacheKey = `cavporn:${page}:${debouncedQuery}:${activeCategory?.hash || ""}`;
+  const cached = getCachedFeed(cacheKey);
+  const [data, setData] = useState(cached || []);
+  const [loading, setLoading] = useState(!cached);
+
+  useScrollRestoration("cavporn", !loading);
 
   // Debounce search query
   useEffect(() => {
@@ -52,6 +61,13 @@ export default function CavPornPage({ onOpenSidebar }) {
   // Fetch data on page/search/category change
   useEffect(() => {
     const fetchData = async () => {
+      const key = `cavporn:${page}:${debouncedQuery}:${activeCategory?.hash || ""}`;
+      const hit = getCachedFeed(key);
+      if (hit) {
+        setData(hit);
+        setLoading(false);
+        return;
+      }
       setLoading(true);
       try {
         let results;
@@ -62,7 +78,9 @@ export default function CavPornPage({ onOpenSidebar }) {
         } else {
           results = await getCavPornLatest(page);
         }
-        setData(filterBlockedItems(Array.isArray(results) ? results : []));
+        const clean = filterBlockedItems(Array.isArray(results) ? results : []);
+        setData(clean);
+        setCachedFeed(key, clean);
       } catch (error) {
         console.error("Failed to load CavPorn data", error);
         setData([]);
@@ -71,7 +89,6 @@ export default function CavPornPage({ onOpenSidebar }) {
       }
     };
     fetchData();
-    window.scrollTo({ top: 0, behavior: "smooth" });
   }, [page, debouncedQuery, activeCategory]);
 
   const handleCategoryClick = (cat) => {

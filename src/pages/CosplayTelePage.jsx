@@ -8,14 +8,27 @@ import {
 import { Camera, Sparkles, Loader2, ArrowRight } from "lucide-react";
 import SearchBar from "../components/SearchBar";
 import FavoriteButton from "../components/FavoriteButton";
+import {
+  usePersistentState,
+  useScrollRestoration,
+  getCachedFeed,
+  setCachedFeed,
+  resetScrollFor,
+} from "../hooks/usePersistentState";
 
 export default function CosplayTelePage({ onOpenSidebar }) {
-  const [data, setData] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [page, setPage] = usePersistentState("cosplay_page", 1);
+  const [searchQuery, setSearchQuery] = usePersistentState("cosplay_search", "");
+  const [debouncedQuery, setDebouncedQuery] = usePersistentState("cosplay_debounced", "");
+
+  const cacheKey = `cosplay:${debouncedQuery}`;
+  const cached = getCachedFeed(cacheKey);
+  const [data, setData] = useState(cached || []);
+  const [loading, setLoading] = useState(!cached);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [page, setPage] = useState(1);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const prevQueryRef = React.useRef(debouncedQuery);
+
+  useScrollRestoration("cosplay", !loading);
 
   // Debounce search query
   useEffect(() => {
@@ -23,16 +36,26 @@ export default function CosplayTelePage({ onOpenSidebar }) {
       setDebouncedQuery(searchQuery);
     }, 500);
     return () => clearTimeout(timer);
-  }, [searchQuery]);
+  }, [searchQuery, setDebouncedQuery]);
 
-  const fetchData = async (pageNum, isLoadMore = false) => {
-    if (isLoadMore) setLoadingMore(true);
-    else setLoading(true);
+  const fetchData = async (pageNum, isLoadMore = false, queryVal = debouncedQuery) => {
+    const key = `cosplay:${queryVal}`;
+    if (!isLoadMore) {
+      const hit = getCachedFeed(key);
+      if (hit && hit.length > 0) {
+        setData(hit);
+        setLoading(false);
+        return;
+      }
+      setLoading(true);
+    } else {
+      setLoadingMore(true);
+    }
 
     try {
       let results;
-      if (debouncedQuery) {
-        results = await getCosplaySearch(debouncedQuery, pageNum);
+      if (queryVal) {
+        results = await getCosplaySearch(queryVal, pageNum);
       } else {
         results = await getCosplayLatest(pageNum);
       }
@@ -43,10 +66,13 @@ export default function CosplayTelePage({ onOpenSidebar }) {
         setData((prev) => {
           const existingSlugs = new Set(prev.map((p) => p.slug));
           const uniqueNew = newHits.filter((h) => !existingSlugs.has(h.slug));
-          return [...prev, ...uniqueNew];
+          const merged = [...prev, ...uniqueNew];
+          setCachedFeed(key, merged);
+          return merged;
         });
       } else {
         setData(newHits);
+        setCachedFeed(key, newHits);
       }
     } catch (error) {
       console.error("Failed to load cosplay data", error);
@@ -58,8 +84,15 @@ export default function CosplayTelePage({ onOpenSidebar }) {
   };
 
   useEffect(() => {
-    setPage(1);
-    fetchData(1, false);
+    if (prevQueryRef.current !== debouncedQuery) {
+      prevQueryRef.current = debouncedQuery;
+      resetScrollFor("cosplay");
+      setPage(1);
+      fetchData(1, false, debouncedQuery);
+      return;
+    }
+    fetchData(page, false, debouncedQuery);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedQuery]);
 
   const handleLoadMore = () => {

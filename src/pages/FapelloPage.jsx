@@ -17,6 +17,13 @@ import {
 } from "lucide-react";
 import { getFapelloList } from "../services/fapelloService";
 import FavoriteButton from "../components/FavoriteButton";
+import {
+  usePersistentState,
+  useScrollRestoration,
+  getCachedFeed,
+  setCachedFeed,
+  resetScrollFor,
+} from "../hooks/usePersistentState";
 
 const SORT_OPTIONS = [
   { key: "trending", label: "Trending", icon: <TrendingUp size={13} /> },
@@ -103,20 +110,34 @@ const FapelloCard = ({ item, onClick }) => {
 
 export default function FapelloPage({ onOpenSidebar }) {
   const navigate = useNavigate();
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = usePersistentState("fapello_search", "");
+  const [searchInput, setSearchInput] = useState(search);
+  const [sort, setSort] = usePersistentState("fapello_sort", "trending");
+  const [page, setPage] = usePersistentState("fapello_page", 1);
+
+  const cacheKey = `fapello:${page}:${sort}:${search}`;
+  const cached = getCachedFeed(cacheKey);
+  const [items, setItems] = useState(cached || []);
+  const [loading, setLoading] = useState(!cached);
   const [error, setError] = useState(null);
-  const [search, setSearch] = useState("");
-  const [searchInput, setSearchInput] = useState("");
-  const [sort, setSort] = useState("trending");
-  const [page, setPage] = useState(1);
+
+  useScrollRestoration("fapello", !loading);
 
   const fetchData = useCallback(async () => {
+    const key = `fapello:${page}:${sort}:${search}`;
+    const hit = getCachedFeed(key);
+    if (hit) {
+      setItems(hit);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
       const data = await getFapelloList(page, search, sort);
-      setItems(data || []);
+      const list = data || [];
+      setItems(list);
+      setCachedFeed(key, list);
     } catch (e) {
       setError(
         "Gagal memuat konten Fapello. " + (e.response?.data?.error || e.message)
@@ -128,13 +149,14 @@ export default function FapelloPage({ onOpenSidebar }) {
 
   useEffect(() => {
     fetchData();
-    window.scrollTo({ top: 0, behavior: "smooth" });
   }, [fetchData]);
 
   const handleSearch = (e) => {
     e.preventDefault();
+    resetScrollFor("fapello");
     setSearch(searchInput);
     setPage(1);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleCardClick = (item) => {

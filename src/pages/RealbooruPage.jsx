@@ -9,6 +9,13 @@ import { getRealbooruPosts, getRealbooruPost, getRealbooruMediaProxyUrl } from "
 import { usePortalMode } from "../context/PortalContext";
 import { filterBlockedItems, filterBlockedTags, isBlockedText } from "../utils/contentFilter";
 import FavoriteButton from "../components/FavoriteButton";
+import {
+  usePersistentState,
+  useScrollRestoration,
+  getCachedFeed,
+  setCachedFeed,
+  resetScrollFor,
+} from "../hooks/usePersistentState";
 
 // ── Hot tags to display as quick chips ────────────────────────────────────
 const HOT_TAGS = [
@@ -290,15 +297,21 @@ function MediaViewer({ post, detail, loading, onClose, onTagClick, onPrev, onNex
 
 // ── Main Page ─────────────────────────────────────────────────────────────
 export default function RealbooruPage({ onOpenSidebar }) {
-  const [posts, setPosts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [page, setPage] = usePersistentState("realbooru_page", 1);
+  const [currentTag, setCurrentTag] = usePersistentState("realbooru_tag", "");
+  const [searchInput, setSearchInput] = usePersistentState("realbooru_search_input", "");
+  const [activeHotTag, setActiveHotTag] = usePersistentState("realbooru_hot_tag", 0);
+
+  const cacheKey = `realbooru:${page}:${currentTag}`;
+  const cached = getCachedFeed(cacheKey);
+
+  const [posts, setPosts] = useState(cached?.posts || []);
+  const [loading, setLoading] = useState(!cached);
   const [error, setError] = useState(null);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
-  const [currentTag, setCurrentTag] = useState("");
-  const [searchInput, setSearchInput] = useState("");
-  const [activeHotTag, setActiveHotTag] = useState(0);
+  const [totalPages, setTotalPages] = useState(cached?.totalPages || 1);
+  const [hasMore, setHasMore] = useState(cached?.hasMore ?? true);
+
+  useScrollRestoration("realbooru", !loading);
 
   // Viewer state
   const [selectedIndex, setSelectedIndex] = useState(null);
@@ -306,7 +319,17 @@ export default function RealbooruPage({ onOpenSidebar }) {
   const [viewerLoading, setViewerLoading] = useState(false);
 
   // Fetch posts by page
-  const fetchPosts = useCallback(async (tags = "", pg = 1) => {
+  const fetchPosts = useCallback(async (tags = "", pg = 1, scrollTopOnFetch = true) => {
+    const key = `realbooru:${pg}:${tags}`;
+    const hit = getCachedFeed(key);
+    if (hit) {
+      setPosts(hit.posts);
+      setPage(pg);
+      setTotalPages(hit.totalPages);
+      setHasMore(hit.hasMore);
+      setLoading(false);
+      return;
+    }
     try {
       if (tags && isBlockedText(tags)) {
         setError("Pencarian untuk kata kunci ini diblokir (Yaoi / Gay / BL). Konten Yuri & Lesbian tetap diizinkan.");
@@ -331,24 +354,31 @@ export default function RealbooruPage({ onOpenSidebar }) {
 
       const rawPosts = data?.posts || [];
       const newPosts = filterBlockedItems(rawPosts);
+      const tp = data?.totalPages || (newPosts.length >= 40 ? pg + 5 : pg);
+      const hm = data?.hasMore ?? (pg < (data?.totalPages || 1));
 
       setPosts(newPosts);
       setPage(pg);
-      setTotalPages(data?.totalPages || (newPosts.length >= 40 ? pg + 5 : pg));
-      setHasMore(data?.hasMore ?? (pg < (data?.totalPages || 1)));
+      setTotalPages(tp);
+      setHasMore(hm);
+      setCachedFeed(key, { posts: newPosts, totalPages: tp, hasMore: hm });
 
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (scrollTopOnFetch) {
+        resetScrollFor("realbooru");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
     } catch (err) {
       setError("Gagal memuat postingan. Coba lagi.");
       console.error(err);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [setPage]);
 
   useEffect(() => {
-    fetchPosts("", 1);
-  }, [fetchPosts]);
+    fetchPosts(currentTag, page, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Auto-open post if id is in URL search param (e.g. from Favorites)
   useEffect(() => {

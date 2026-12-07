@@ -21,6 +21,7 @@ import {
 import { downloadMedia, getSafeFilename } from "../utils/downloadHelper";
 import { useVault } from "../context/VaultContext";
 import VaultPinGate, { ChangePinModal } from "../components/VaultPinGate";
+import { usePersistentState, useScrollRestoration } from "../hooks/usePersistentState";
 
 const HIDDEN_KEY = "apicos_hidden_photos";
 
@@ -30,7 +31,8 @@ function PersonalPhotoVault() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedIndex, setSelectedIndex] = useState(null);
-  const [activeTab, setActiveTab] = useState("Semua");
+  const [activeTab, setActiveTab] = usePersistentState("personal_photo_tab", "Semua");
+  useScrollRestoration("personal_photo", !loading);
   const [downloadingId, setDownloadingId] = useState(null);
   const [toast, setToast] = useState(null);
   const [showChangePin, setShowChangePin] = useState(false);

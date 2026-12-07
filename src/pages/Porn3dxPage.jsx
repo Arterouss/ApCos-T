@@ -19,7 +19,12 @@ import {
 } from "lucide-react";
 import { getPorn3dxList } from "../services/porn3dxService";
 import FavoriteButton from "../components/FavoriteButton";
-import { usePersistentState, useScrollRestoration } from "../hooks/usePersistentState";
+import {
+  usePersistentState,
+  useScrollRestoration,
+  getCachedFeed,
+  setCachedFeed,
+} from "../hooks/usePersistentState";
 import { filterBlockedItems, filterBlockedTags } from "../utils/contentFilter";
 
 const TAGS = filterBlockedTags([
@@ -153,24 +158,37 @@ const Porn3dxCard = ({ item, onClick }) => {
 
 export default function Porn3dxPage({ onOpenSidebar }) {
   const navigate = useNavigate();
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [isMaintenance, setIsMaintenance] = useState(false);
   const [search, setSearch] = usePersistentState("porn3dx_search", "");
   const [searchInput, setSearchInput] = useState(search);
   const [activeTag, setActiveTag] = usePersistentState("porn3dx_tag", "");
   const [page, setPage] = usePersistentState("porn3dx_page", 1);
 
-  useScrollRestoration("porn3dx");
+  const p3Key = `porn3dx:${page}:${search}:${activeTag}`;
+  const p3Cached = getCachedFeed(p3Key);
+
+  const [items, setItems] = useState(p3Cached || []);
+  const [loading, setLoading] = useState(!p3Cached);
+  const [error, setError] = useState(null);
+  const [isMaintenance, setIsMaintenance] = useState(false);
+
+  useScrollRestoration("porn3dx", !loading);
 
   const fetchData = useCallback(async () => {
+    const key = `porn3dx:${page}:${search}:${activeTag}`;
+    const hit = getCachedFeed(key);
+    if (hit) {
+      setItems(hit);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     setIsMaintenance(false);
     try {
       const data = await getPorn3dxList(page, search, activeTag);
-      setItems(filterBlockedItems(Array.isArray(data) ? data : data?.items || []));
+      const clean = filterBlockedItems(Array.isArray(data) ? data : data?.items || []);
+      setItems(clean);
+      setCachedFeed(key, clean);
     } catch (e) {
       const isMaint = e.response?.data?.isMaintenance || e.response?.status === 503 || e.message?.includes("MAINTENANCE");
       setIsMaintenance(isMaint);
@@ -182,7 +200,6 @@ export default function Porn3dxPage({ onOpenSidebar }) {
 
   useEffect(() => {
     fetchData();
-    window.scrollTo({ top: 0, behavior: "smooth" });
   }, [fetchData]);
 
   const handleSearch = (e) => {

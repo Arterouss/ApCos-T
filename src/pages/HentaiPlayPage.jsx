@@ -21,7 +21,12 @@ import {
   Check,
 } from "lucide-react";
 import { getHentaiPlayList } from "../services/hentaiPlayService";
-import { usePersistentState, useScrollRestoration } from "../hooks/usePersistentState";
+import {
+  usePersistentState,
+  useScrollRestoration,
+  getCachedFeed,
+  setCachedFeed,
+} from "../hooks/usePersistentState";
 import { filterBlockedItems, filterBlockedTags } from "../utils/contentFilter";
 import FavoriteButton from "../components/FavoriteButton";
 
@@ -63,34 +68,46 @@ const ALL_TAGS = filterBlockedTags([
 export default function HentaiPlayPage({ onOpenSidebar }) {
   const navigate = useNavigate();
 
-  const [videos, setVideos] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
   // States: Category Tab, Active Tagar, Search Input, Sort
   const [activeCategory, setActiveCategory] = usePersistentState("hp_category", "trending");
   const [activeTag, setActiveTag] = usePersistentState("hp_tag", "");
   const [sortBy, setSortBy] = usePersistentState("hp_sort", "default");
   const [tagSearchInput, setTagSearchInput] = useState("");
   const [page, setPage] = usePersistentState("hentaiplay_page", 1);
-  const [totalPages, setTotalPages] = useState(1);
   const [search, setSearch] = usePersistentState("hentaiplay_search", "");
   const [searchInput, setSearchInput] = useState(search);
 
-  useScrollRestoration("hentaiplay");
+  const hpKey = `hp:${page}:${search}:${activeTag || activeCategory}`;
+  const hpCached = getCachedFeed(hpKey);
+  const [videos, setVideos] = useState(hpCached?.videos || []);
+  const [loading, setLoading] = useState(!hpCached);
+  const [totalPages, setTotalPages] = useState(hpCached?.totalPages || 1);
+  const [error, setError] = useState(null);
+
+  useScrollRestoration("hentaiplay", !loading);
 
   // Fetch videos from backend
   const fetchVideos = useCallback(async (pageNum, searchQuery, cat, tag) => {
+    const key = `hp:${pageNum}:${searchQuery}:${tag || cat || ""}`;
+    const hit = getCachedFeed(key);
+    if (hit) {
+      setVideos(hit.videos);
+      setTotalPages(hit.totalPages);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
-    window.scrollTo({ top: 0, behavior: "smooth" });
     try {
       // Prioritize active tagar over category if tagar is selected
       const effectiveCategory = tag || cat || "";
       const data = await getHentaiPlayList(pageNum, searchQuery, effectiveCategory);
       const rawList = data.videos || [];
-      setVideos(filterBlockedItems(rawList));
-      setTotalPages(data.totalPages || 1);
+      const clean = filterBlockedItems(rawList);
+      const tp = data.totalPages || 1;
+      setVideos(clean);
+      setTotalPages(tp);
+      setCachedFeed(key, { videos: clean, totalPages: tp });
     } catch (e) {
       setError("Gagal memuat video Hentai. Silakan coba lagi.");
     } finally {
