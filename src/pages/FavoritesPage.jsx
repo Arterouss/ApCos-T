@@ -444,36 +444,73 @@ export default function FavoritesPage({ onOpenSidebar }) {
             <p className="text-xs text-gray-400">Tidak ada favorit yang cocok dengan kata kunci atau filter ini.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 md:gap-5">
-            <AnimatePresence>
-              {filteredFavorites.map((fav, i) => {
-                const isExternal = fav.link && fav.link.startsWith("http");
-                const CardWrapper = isExternal ? "a" : Link;
-                const linkProps = isExternal
-                  ? { href: fav.link, target: "_blank", rel: "noopener noreferrer" }
-                  : { to: fav.link || "#" };
-                const isDownloading = downloadingId === (fav.id || fav.link);
+          <div className="masonry-grid">
+            {filteredFavorites.map((fav, i) => {
+              const isExternal = fav.link && fav.link.startsWith("http");
+              const CardWrapper = isExternal ? "a" : Link;
+              const linkProps = isExternal
+                ? { href: fav.link, target: "_blank", rel: "noopener noreferrer" }
+                : { to: fav.link || "#" };
+              const isDownloading = downloadingId === (fav.id || fav.link);
 
-                return (
-                  <motion.div
-                    key={fav.id || fav.link || i}
-                    layout
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.9 }}
-                    transition={{ duration: 0.2 }}
-                    className="glass-card relative group rounded-2xl overflow-hidden transition-transform duration-200 active:scale-98 md:hover:-translate-y-1.5 border border-white/10 flex flex-col"
-                  >
-                    {/* Media Cover */}
-                    <CardWrapper
-                      {...linkProps}
-                      className="block aspect-[3/4] relative overflow-hidden bg-neutral-900"
+              const typeLower = (fav.type || "").toLowerCase();
+              const isManga = typeLower.includes("manga") || typeLower.includes("doujin");
+              const isVideo =
+                typeLower.includes("video") ||
+                typeLower.includes("jav") ||
+                typeLower.includes("hentai") ||
+                typeLower.includes("3d");
+
+              const frameAspect = isVideo
+                ? "aspect-video"
+                : isManga
+                  ? "aspect-[2/3]"
+                  : "";
+
+              return (
+                <article
+                  key={fav.id || fav.link || i}
+                  className="masonry-item media-card relative group overflow-hidden flex flex-col"
+                >
+                  {/* Action Buttons: Download & Delete */}
+                  <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5 z-20">
+                    <button
+                      type="button"
+                      onClick={(e) => handleDownloadItem(e, fav)}
+                      disabled={isDownloading}
+                      className="p-2 rounded-xl bg-[rgb(0_0_0/0.65)] hover:bg-[rgb(0_0_0/0.85)] backdrop-blur-md border border-[rgb(255_255_255/0.14)] text-[#fff] active:scale-95 transition-all cursor-pointer opacity-90 sm:opacity-0 sm:group-hover:opacity-100 disabled:opacity-50"
+                      title="Unduh Berkas Media / Sampul"
                     >
+                      {isDownloading ? (
+                        <Loader2 size={14} className="animate-spin" />
+                      ) : (
+                        <Download size={14} />
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        removeFavorite(fav.id || fav.link);
+                      }}
+                      className="p-2 rounded-xl bg-[rgb(0_0_0/0.65)] hover:bg-rose-600 backdrop-blur-md border border-[rgb(255_255_255/0.14)] text-[#fff] active:scale-95 transition-all cursor-pointer opacity-90 sm:opacity-0 sm:group-hover:opacity-100"
+                      title="Hapus dari Favorit"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+
+                  <CardWrapper {...linkProps} className="flex flex-col flex-1">
+                    <div className={`relative w-full overflow-hidden bg-surface-200 ${frameAspect || "min-h-[160px]"}`}>
                       {fav.cover_url ? (
                         <img
                           src={fav.cover_url}
                           alt={fav.title}
-                          className="w-full h-full object-cover transition-transform duration-500 md:group-hover:scale-105"
+                          className={`${
+                            frameAspect ? "w-full h-full object-cover" : "w-full h-auto block object-cover"
+                          } transition-transform duration-500 md:group-hover:scale-105`}
                           loading="lazy"
                           decoding="async"
                           referrerPolicy="no-referrer"
@@ -481,93 +518,38 @@ export default function FavoritesPage({ onOpenSidebar }) {
                             e.currentTarget.style.display = "none";
                           }}
                         />
-                      ) : null}
-
-                      {/* Fallback Icon */}
-                      <div className="absolute inset-0 flex items-center justify-center bg-neutral-900 -z-0">
-                        {fav.type?.toLowerCase().includes("manga") || fav.type?.toLowerCase().includes("doujin") ? (
-                          <Book size={28} className="text-gray-700" />
-                        ) : fav.type?.toLowerCase().includes("creator") ? (
-                          <Users size={28} className="text-gray-700" />
-                        ) : (
-                          <Film size={28} className="text-gray-700" />
-                        )}
-                      </div>
-
-                      <div className="absolute inset-0 bg-gradient-to-t from-[rgb(0_0_0/0.8)] via-black/30 to-transparent opacity-85 group-hover:opacity-60 transition-opacity" />
-                    </CardWrapper>
-
-                    {/* Action Buttons: Download & Delete */}
-                    <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5 z-20">
-                      <button
-                        type="button"
-                        onClick={(e) => handleDownloadItem(e, fav)}
-                        disabled={isDownloading}
-                        className="p-2 rounded-xl text-gray-200 hover:text-cyan-300 active:scale-95 transition-all shadow-xl cursor-pointer opacity-90 sm:opacity-0 sm:group-hover:opacity-100 disabled:opacity-50"
-                        style={{
-                          background: "rgba(0, 0, 0, 0.75)",
-                          backdropFilter: "blur(10px)",
-                          border: "1px solid rgba(255, 255, 255, 0.15)",
-                        }}
-                        title="Unduh Berkas Media / Sampul"
-                      >
-                        {isDownloading ? (
-                          <Loader2 size={14} className="animate-spin text-cyan-400" />
-                        ) : (
-                          <Download size={14} className="text-cyan-400" />
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          removeFavorite(fav.id || fav.link);
-                        }}
-                        className="p-2 rounded-xl text-gray-200 hover:text-rose-400 active:scale-95 transition-all shadow-xl cursor-pointer opacity-90 sm:opacity-0 sm:group-hover:opacity-100"
-                        style={{
-                          background: "rgba(0, 0, 0, 0.75)",
-                          backdropFilter: "blur(10px)",
-                          border: "1px solid rgba(255, 255, 255, 0.15)",
-                        }}
-                        title="Hapus dari Favorit"
-                      >
-                        <Trash2 size={14} className="text-neon-red" />
-                      </button>
-                    </div>
-
-                    {/* Info Label / Type */}
-                    <div
-                      className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-lg text-[9px] font-bold text-gray-200 uppercase tracking-wider pointer-events-none"
-                      style={{
-                        background: "rgba(0, 0, 0, 0.65)",
-                        backdropFilter: "blur(8px)",
-                        border: "1px solid rgba(255, 255, 255, 0.1)",
-                      }}
-                    >
-                      {fav.type || "Favorit"}
-                    </div>
-
-                    {/* Detail Judul */}
-                    <CardWrapper
-                      {...linkProps}
-                      className="absolute bottom-0 inset-x-0 p-3.5 pt-6 bg-gradient-to-t from-black via-black/85 to-transparent flex flex-col justify-end"
-                    >
-                      <p className="text-xs font-semibold text-gray-200 line-clamp-2 leading-snug group-hover:text-neon-red transition-colors">
-                        {fav.title || "Tanpa Judul"}
-                      </p>
-                      {fav.source && (
-                        <p className="text-[10px] text-gray-400 mt-1 font-mono uppercase tracking-wider flex items-center justify-between">
-                          <span>{fav.source}</span>
-                          {isExternal && <ExternalLink size={10} className="text-gray-500" />}
-                        </p>
+                      ) : (
+                        <div className="w-full h-44 flex items-center justify-center bg-surface-200">
+                          {isManga ? (
+                            <Book size={28} className="text-gray-500" />
+                          ) : typeLower.includes("creator") ? (
+                            <Users size={28} className="text-gray-500" />
+                          ) : (
+                            <Film size={28} className="text-gray-500" />
+                          )}
+                        </div>
                       )}
-                    </CardWrapper>
-                  </motion.div>
-                );
-              })}
-            </AnimatePresence>
+
+                      <div className="pointer-events-none absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-lg text-[10px] font-bold text-[#fff] uppercase tracking-wider bg-[rgb(0_0_0/0.65)] backdrop-blur-md border border-[rgb(255_255_255/0.14)]">
+                        {fav.type || "Favorit"}
+                      </div>
+                    </div>
+
+                    <div className="p-3 sm:p-3.5 bg-surface-50 flex-1 flex flex-col justify-between gap-2">
+                      <h3 className="text-[13px] sm:text-[13.5px] font-semibold text-gray-100 line-clamp-2 leading-snug group-hover:text-accent-soft transition-colors">
+                        {fav.title || "Tanpa Judul"}
+                      </h3>
+                      {fav.source && (
+                        <div className="pt-1.5 border-t border-white/[0.05] text-[10.5px] text-gray-500 font-medium flex items-center justify-between">
+                          <span>{fav.source}</span>
+                          {isExternal && <ExternalLink size={11} className="text-gray-400" />}
+                        </div>
+                      )}
+                    </div>
+                  </CardWrapper>
+                </article>
+              );
+            })}
           </div>
         )}
       </div>

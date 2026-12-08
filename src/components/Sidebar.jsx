@@ -4,76 +4,20 @@ import { Link, useLocation } from "react-router-dom";
 import {
   X,
   ChevronDown,
-  Image,
-  Images,
-  Book,
-  BookOpen,
-  Camera,
-  Video,
-  Heart,
-  Film,
   Search,
   Home,
-  Users,
-  FolderArchive,
   Lock,
   EyeOff,
-  Flame,
-  Tv,
-  Clapperboard,
-  CirclePlay,
-  Box,
-  Shirt,
   Command,
+  PanelLeftOpen,
+  PanelLeftClose,
 } from "lucide-react";
 import { useVault } from "../context/VaultContext";
 import ThemeToggle from "./ThemeToggle";
+import { NAV_CATEGORIES, isPathActive } from "../constants/navigation";
 
-// ── Menu Inti ApiCos ────────────────────────────────────────────────────
-const coreMenuCategories = [
-  {
-    title: "Koleksi Saya",
-    items: [
-      { name: "Favorit", path: "/favorites", icon: Heart },
-      { name: "Video Pribadi", path: "/personal", icon: Film, private: true },
-      { name: "Foto Pribadi", path: "/personal-photo", icon: Camera, private: true },
-    ],
-  },
-  {
-    title: "Video",
-    items: [
-      { name: "Reels", path: "/reels", icon: Flame, badge: "Swipe" },
-      { name: "Javtiful", path: "/javtiful", icon: Clapperboard },
-      { name: "Jav.Guru", path: "/hanimetv", icon: Tv },
-      { name: "HentaiPlay", path: "/hentaiplay", icon: CirclePlay },
-      { name: "Porn3dx", path: "/porn3dx", icon: Box },
-      { name: "CavPorn", path: "/cavporn", icon: Video },
-    ],
-  },
-  {
-    title: "Manga & Doujin",
-    items: [
-      { name: "Nhentai", path: "/nhentai", icon: BookOpen },
-      { name: "Doujin Desu", path: "/doujin", icon: Book },
-    ],
-  },
-  {
-    title: "Galeri & Foto",
-    items: [
-      { name: "Rule34", path: "/rule34", icon: Image },
-      { name: "Realbooru", path: "/realbooru", icon: Images },
-      { name: "Coomer", path: "/coomer", icon: Users },
-      { name: "Fapello", path: "/fapello", icon: Camera },
-      { name: "Bunkr Albums", path: "/balbums", icon: FolderArchive },
-      { name: "Cosplay Tele", path: "/cosplay", icon: Shirt },
-    ],
-  },
-];
-
-const isPathActive = (pathname, itemPath) =>
-  pathname === itemPath || pathname.startsWith(`${itemPath}/`);
-
-const NavItem = ({ to, icon: Icon, label, active, onClick, trailing }) => (
+// ── Expanded Nav Item (Desktop Expanded & Tablet Slide-over) ────────────
+const ExpandedNavItem = ({ to, icon: Icon, label, active, onClick, trailing }) => (
   <Link
     to={to}
     onClick={onClick}
@@ -87,7 +31,7 @@ const NavItem = ({ to, icon: Icon, label, active, onClick, trailing }) => (
     {active && (
       <motion.span
         layoutId="sidebar-active-bg"
-        className="absolute inset-0 rounded-xl bg-accent/[0.12] border border-accent/25"
+        className="absolute inset-0 rounded-xl bg-accent/[0.13] border border-accent/25"
         transition={{ type: "spring", stiffness: 420, damping: 34 }}
       />
     )}
@@ -102,7 +46,7 @@ const NavItem = ({ to, icon: Icon, label, active, onClick, trailing }) => (
       size={18}
       strokeWidth={active ? 2.3 : 1.9}
       className={`relative shrink-0 transition-all duration-200 ${
-        active ? "text-accent-soft" : "text-gray-500 group-hover:text-white group-hover:scale-110"
+        active ? "text-accent-soft" : "text-gray-500 group-hover:text-white group-hover:scale-105"
       }`}
     />
     <span className="relative truncate">{label}</span>
@@ -110,9 +54,42 @@ const NavItem = ({ to, icon: Icon, label, active, onClick, trailing }) => (
   </Link>
 );
 
-const SidebarContent = ({ onClose, location, onOpenSearch }) => {
+// ── Compact Rail Item (Tablet Compact Sidebar & Desktop Collapsed Rail) ─
+const CompactRailItem = ({ to, icon: Icon, label, active, badge, locked }) => (
+  <Link
+    to={to}
+    aria-label={label}
+    aria-current={active ? "page" : undefined}
+    className={`group relative flex items-center justify-center w-11 h-11 mx-auto rounded-2xl transition-all duration-200 ${
+      active
+        ? "bg-accent/[0.16] text-accent-soft border border-accent/30 shadow-soft"
+        : "text-gray-400 hover:text-white hover:bg-white/[0.06] border border-transparent"
+    }`}
+  >
+    {active && (
+      <span className="absolute -left-2.5 top-3 bottom-3 w-1 rounded-r-full bg-accent" />
+    )}
+    <Icon size={19} strokeWidth={active ? 2.3 : 1.9} className="transition-transform duration-200 group-hover:scale-110" />
+    {locked && (
+      <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-amber-400" />
+    )}
+    {!locked && badge && (
+      <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-accent" />
+    )}
+
+    {/* Floating Tooltip on Hover */}
+    <span
+      role="tooltip"
+      className="pointer-events-none fixed left-[84px] px-2.5 py-1.5 rounded-xl bg-surface-50 border border-white/[0.1] shadow-lift text-xs font-semibold text-white whitespace-nowrap opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-150 z-50"
+    >
+      {label}
+    </span>
+  </Link>
+);
+
+// ── Full Expanded Sidebar Content ───────────────────────────────────────
+const ExpandedSidebarContent = ({ onClose, location, onOpenSearch, onToggleRail, showCollapseBtn }) => {
   const { isUnlocked, lockVault, activateCamouflage } = useVault();
-  const menuCategories = coreMenuCategories;
 
   const [collapsed, setCollapsed] = useState(() => {
     try {
@@ -130,9 +107,8 @@ const SidebarContent = ({ onClose, location, onOpenSearch }) => {
     }
   }, [collapsed]);
 
-  // Pastikan grup berisi halaman aktif selalu terbuka
   useEffect(() => {
-    const activeCat = menuCategories.find((cat) =>
+    const activeCat = NAV_CATEGORIES.find((cat) =>
       cat.items.some((item) => isPathActive(location.pathname, item.path))
     );
     if (activeCat && collapsed.includes(activeCat.title)) {
@@ -149,14 +125,13 @@ const SidebarContent = ({ onClose, location, onOpenSearch }) => {
 
   return (
     <div className="flex flex-col h-full bg-surface-50 border-r border-white/[0.06]">
-      {/* ── Logo & Header ───────────────────────────────────────────── */}
-      <div className="px-4 pt-5 pb-3 shrink-0">
-        <div className="flex justify-between items-center mb-5 px-1">
+      <div className="px-4 pt-4 pb-3 shrink-0">
+        <div className="flex justify-between items-center mb-4 px-1">
           <Link to="/" onClick={onClose} className="group flex items-center gap-2.5">
             <img
               src="/icon-192x192.png"
               alt="ApiCos Logo"
-              className="w-9 h-9 rounded-xl object-cover ring-1 ring-white/10 shadow-soft group-hover:scale-105 group-hover:rotate-[-4deg] transition-transform duration-300"
+              className="w-9 h-9 rounded-xl object-cover ring-1 ring-white/10 shadow-soft group-hover:scale-105 transition-transform duration-300"
             />
             <div className="leading-tight">
               <span className="block text-lg font-display font-extrabold tracking-tight text-white">
@@ -165,24 +140,38 @@ const SidebarContent = ({ onClose, location, onOpenSearch }) => {
               <span className="block text-[10px] font-medium text-gray-500">Media Hub Pribadi</span>
             </div>
           </Link>
-          <button
-            onClick={onClose}
-            className="md:hidden icon-btn w-9 h-9"
-            aria-label="Tutup menu"
-          >
-            <X size={18} />
-          </button>
+
+          {showCollapseBtn ? (
+            <button
+              type="button"
+              onClick={onToggleRail}
+              className="icon-btn w-8 h-8 rounded-xl"
+              title="Ciutkan sidebar"
+              aria-label="Ciutkan sidebar"
+            >
+              <PanelLeftClose size={16} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onClose}
+              className="icon-btn w-8 h-8 rounded-xl"
+              aria-label="Tutup menu"
+            >
+              <X size={16} />
+            </button>
+          )}
         </div>
 
-        {/* ── Search Quick Trigger ─────────────────────────────────── */}
         <button
+          type="button"
           onClick={() => {
             onOpenSearch?.();
             onClose?.();
           }}
           className="w-full flex items-center gap-2.5 h-10 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.07] border border-white/[0.07] hover:border-accent/30 text-gray-400 hover:text-white transition-all group cursor-pointer"
         >
-          <Search size={16} className="text-gray-500 group-hover:text-accent-soft transition-colors" />
+          <Search size={15} className="text-gray-500 group-hover:text-accent-soft transition-colors" />
           <span className="text-[13px] flex-1 text-left">Cari apa saja…</span>
           <kbd className="hidden md:inline-flex items-center gap-0.5 text-[10px] bg-white/[0.05] border border-white/[0.08] px-1.5 py-0.5 rounded-md text-gray-500 font-mono">
             <Command size={10} />K
@@ -190,23 +179,21 @@ const SidebarContent = ({ onClose, location, onOpenSearch }) => {
         </button>
       </div>
 
-      {/* ── Menu ────────────────────────────────────────────────────── */}
-      <nav className="flex-1 overflow-y-auto px-4 pb-4 scrollbar-none" aria-label="Menu utama">
-        <div className="pl-0">
-          <NavItem
-            to="/"
-            icon={Home}
-            label="Beranda"
-            active={location.pathname === "/"}
-            onClick={onClose}
-          />
-        </div>
+      <nav className="flex-1 overflow-y-auto px-3.5 pb-4 scrollbar-none" aria-label="Menu utama">
+        <ExpandedNavItem
+          to="/"
+          icon={Home}
+          label="Beranda"
+          active={location.pathname === "/"}
+          onClick={onClose}
+        />
 
-        {menuCategories.map((category) => {
+        {NAV_CATEGORIES.map((category) => {
           const isExpanded = !collapsed.includes(category.title);
           return (
-            <div key={category.title} className="mt-4">
+            <div key={category.id} className="mt-4">
               <button
+                type="button"
                 onClick={() => toggleCategory(category.title)}
                 className="flex items-center justify-between w-full px-3 py-1.5 rounded-lg text-[10.5px] font-bold uppercase tracking-[0.12em] text-gray-500 hover:text-gray-300 transition-colors cursor-pointer"
                 aria-expanded={isExpanded}
@@ -240,7 +227,7 @@ const SidebarContent = ({ onClose, location, onOpenSearch }) => {
                           );
                         }
                         return (
-                          <NavItem
+                          <ExpandedNavItem
                             key={item.path}
                             to={item.path}
                             icon={item.icon}
@@ -260,8 +247,7 @@ const SidebarContent = ({ onClose, location, onOpenSearch }) => {
         })}
       </nav>
 
-      {/* ── Bottom: Tema & Privasi ──────────────────────────────────── */}
-      <div className="shrink-0 px-4 pt-3 pb-4 border-t border-white/[0.06] space-y-2.5">
+      <div className="shrink-0 px-3.5 pt-3 pb-4 border-t border-white/[0.06] space-y-2.5">
         <ThemeToggle variant="segment" />
         <div className="flex items-center gap-2">
           <button
@@ -293,10 +279,238 @@ const SidebarContent = ({ onClose, location, onOpenSearch }) => {
   );
 };
 
-const Sidebar = ({ isOpen, onClose, onOpenSearch }) => {
+// ── Compact Icon Rail Sidebar (Tablet Default & Desktop Collapsed) ──────
+const CompactSidebarContent = ({ location, onOpenSearch, onExpand }) => {
+  const { isUnlocked, activateCamouflage } = useVault();
+
+  return (
+    <div className="flex flex-col items-center h-full bg-surface-50 border-r border-white/[0.06] py-4 px-2">
+      {/* Brand Mark */}
+      <Link
+        to="/"
+        className="w-11 h-11 rounded-2xl flex items-center justify-center overflow-hidden ring-1 ring-white/10 shadow-soft hover:scale-105 transition-transform shrink-0 mb-3"
+        title="ApiCos Beranda"
+      >
+        <img src="/icon-192x192.png" alt="ApiCos" className="w-full h-full object-cover" />
+      </Link>
+
+      {/* Quick Search Icon */}
+      <button
+        type="button"
+        onClick={onOpenSearch}
+        className="w-11 h-11 rounded-2xl flex items-center justify-center bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.07] hover:border-accent/30 text-gray-400 hover:text-accent-soft transition-all shrink-0 mb-3 cursor-pointer"
+        title="Cari di semua platform (⌘K)"
+        aria-label="Cari di semua platform"
+      >
+        <Search size={18} />
+      </button>
+
+      {/* Scrollable Compact Destinations */}
+      <nav className="flex-1 w-full overflow-y-auto scrollbar-none space-y-1 py-1" aria-label="Menu ringkas">
+        <CompactRailItem
+          to="/"
+          icon={Home}
+          label="Beranda"
+          active={location.pathname === "/"}
+        />
+
+        {NAV_CATEGORIES.map((category) => (
+          <div key={category.id} className="pt-2 space-y-1">
+            <div className="w-6 h-px bg-white/[0.07] mx-auto mb-1.5" />
+            {category.items.map((item) => (
+              <CompactRailItem
+                key={item.path}
+                to={item.path}
+                icon={item.icon}
+                label={item.name}
+                active={isPathActive(location.pathname, item.path)}
+                badge={item.badge}
+                locked={item.private && !isUnlocked}
+              />
+            ))}
+          </div>
+        ))}
+      </nav>
+
+      {/* Bottom Compact Actions */}
+      <div className="shrink-0 pt-2.5 border-t border-white/[0.06] w-full flex flex-col items-center gap-2">
+        <ThemeToggle className="w-10 h-10 rounded-xl" />
+        <button
+          type="button"
+          onClick={activateCamouflage}
+          className="icon-btn w-10 h-10 rounded-xl"
+          title="Mode Kamuflase Cepat (Esc 2x)"
+          aria-label="Mode Kamuflase"
+        >
+          <EyeOff size={17} />
+        </button>
+        {onExpand && (
+          <button
+            type="button"
+            onClick={onExpand}
+            className="icon-btn w-10 h-10 rounded-xl text-accent-soft border-accent/25 bg-accent/10"
+            title="Perluas sidebar"
+            aria-label="Perluas sidebar"
+          >
+            <PanelLeftOpen size={17} />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// ── Mobile Visual Rounded Card Menu Sheet (< md) ────────────────────────
+const MobileMenuSheet = ({ location, onClose, onOpenSearch }) => {
+  const { isUnlocked, lockVault, activateCamouflage } = useVault();
+
+  return (
+    <motion.div
+      key="mobile-sheet"
+      initial={{ y: "100%" }}
+      animate={{ y: 0 }}
+      exit={{ y: "100%" }}
+      transition={{ type: "spring", stiffness: 380, damping: 36 }}
+      drag="y"
+      dragConstraints={{ top: 0, bottom: 0 }}
+      dragElastic={{ top: 0, bottom: 0.45 }}
+      onDragEnd={(_, info) => {
+        if (info.offset.y > 100 || info.velocity.y > 500) onClose?.();
+      }}
+      className="fixed inset-x-0 bottom-0 z-[60] max-h-[86dvh] flex flex-col rounded-t-3xl bg-surface-50 border-t border-white/[0.1] shadow-2xl overflow-hidden"
+      style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom, 1rem))" }}
+    >
+      {/* Drag Handle & Sheet Header */}
+      <div className="px-4 pt-2.5 pb-3 border-b border-white/[0.06] shrink-0">
+        <div className="w-10 h-1 rounded-full bg-white/20 mx-auto mb-3" />
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/icon-192x192.png"
+              alt="ApiCos"
+              className="w-8 h-8 rounded-xl object-cover ring-1 ring-white/10"
+            />
+            <div>
+              <h2 className="font-display font-extrabold text-sm text-white leading-tight">
+                Semua Portal ApiCos
+              </h2>
+              <p className="text-[11px] text-gray-500">Pilih kategori konten atau pengaturan</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="icon-btn w-8 h-8 rounded-xl"
+            aria-label="Tutup menu"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        {/* Quick Search + Controls Row */}
+        <div className="mt-3 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              onClose?.();
+              onOpenSearch?.();
+            }}
+            className="flex-1 flex items-center gap-2 h-10 px-3.5 rounded-xl bg-surface-200 border border-white/[0.08] text-gray-400 text-xs font-medium cursor-pointer"
+          >
+            <Search size={15} className="text-accent-soft" />
+            <span>Cari lintas platform…</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onClose?.();
+              activateCamouflage();
+            }}
+            className="h-10 px-3 rounded-xl bg-white/[0.04] border border-white/[0.08] text-xs font-semibold text-gray-300 inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <EyeOff size={14} />
+            <span>Kamuflase</span>
+          </button>
+          {isUnlocked && (
+            <button
+              type="button"
+              onClick={lockVault}
+              className="h-10 px-3 rounded-xl bg-accent/15 border border-accent/30 text-xs font-semibold text-accent-soft inline-flex items-center gap-1 cursor-pointer"
+            >
+              <Lock size={13} />
+              <span>Kunci</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Scrollable Rounded Card Grid */}
+      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5 scrollbar-none">
+        {NAV_CATEGORIES.map((category) => (
+          <div key={category.id}>
+            <h3 className="text-[11px] font-bold uppercase tracking-[0.12em] text-gray-500 mb-2.5 px-0.5">
+              {category.title}
+            </h3>
+            <div className="grid grid-cols-2 gap-2.5">
+              {category.items.map((item) => {
+                const Icon = item.icon;
+                const active = isPathActive(location.pathname, item.path);
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    onClick={onClose}
+                    className={`group flex items-center gap-3 p-3 rounded-2xl border transition-all active:scale-[0.97] ${
+                      active
+                        ? "bg-accent/[0.14] border-accent/40 shadow-soft"
+                        : "bg-surface-100/90 border-white/[0.06] hover:border-white/[0.14]"
+                    }`}
+                  >
+                    <span
+                      className={`w-9 h-9 rounded-xl flex items-center justify-center text-[#fff] bg-gradient-to-br ${item.accent} shrink-0 shadow-soft`}
+                    >
+                      <Icon size={17} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1 text-xs font-bold text-white truncate">
+                        <span className="truncate">{item.name}</span>
+                        {item.private && !isUnlocked && (
+                          <Lock size={11} className="text-gray-400 shrink-0" />
+                        )}
+                      </span>
+                      <span className="block text-[10.5px] text-gray-500 truncate mt-0.5">
+                        {item.desc}
+                      </span>
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+
+        {/* Theme Switcher inside Sheet */}
+        <div className="pt-1">
+          <h3 className="text-[11px] font-bold uppercase tracking-[0.12em] text-gray-500 mb-2 px-0.5">
+            Tampilan Tema
+          </h3>
+          <ThemeToggle variant="segment" />
+        </div>
+      </div>
+    </motion.div>
+  );
+};
+
+// ── Responsive Hybrid Sidebar Wrapper ───────────────────────────────────
+const Sidebar = ({
+  isOpen,
+  onClose,
+  onOpenSearch,
+  isRailCollapsed = false,
+  onToggleRail,
+}) => {
   const location = useLocation();
 
-  // Tutup drawer dengan tombol Escape
   useEffect(() => {
     if (!isOpen) return;
     const onKey = (e) => e.key === "Escape" && onClose?.();
@@ -306,13 +520,36 @@ const Sidebar = ({ isOpen, onClose, onOpenSearch }) => {
 
   return (
     <>
-      {/* Mobile Drawer */}
+      {/* 1. Mobile Visual Menu Sheet (< md) */}
       <div className="md:hidden">
         <AnimatePresence>
           {isOpen && (
             <>
               <motion.div
-                key="backdrop"
+                key="mobile-backdrop"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={onClose}
+                className="fixed inset-0 z-50 bg-[rgb(0_0_0/0.6)] backdrop-blur-sm"
+              />
+              <MobileMenuSheet
+                location={location}
+                onClose={onClose}
+                onOpenSearch={onOpenSearch}
+              />
+            </>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {/* 2. Tablet Slide-over Full Menu Drawer (md to lg, when expanded on demand) */}
+      <div className="hidden md:block lg:hidden">
+        <AnimatePresence>
+          {isOpen && (
+            <>
+              <motion.div
+                key="tablet-backdrop"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
@@ -320,21 +557,20 @@ const Sidebar = ({ isOpen, onClose, onOpenSearch }) => {
                 className="fixed inset-0 z-50 bg-[rgb(0_0_0/0.55)] backdrop-blur-sm"
               />
               <motion.div
-                key="drawer"
+                key="tablet-drawer"
                 initial={{ x: "-100%" }}
                 animate={{ x: 0 }}
                 exit={{ x: "-100%" }}
                 transition={{ type: "spring", stiffness: 380, damping: 36 }}
-                drag="x"
-                dragConstraints={{ left: 0, right: 0 }}
-                dragElastic={{ left: 0.4, right: 0 }}
-                onDragEnd={(_, info) => {
-                  if (info.offset.x < -80 || info.velocity.x < -400) onClose?.();
-                }}
-                className="fixed left-0 top-0 h-full w-[82%] max-w-[300px] z-[60] shadow-2xl"
+                className="fixed left-0 top-0 h-full w-64 z-[60] shadow-2xl"
               >
-                <LayoutGroup id="sidebar-mobile">
-                  <SidebarContent onClose={onClose} location={location} onOpenSearch={onOpenSearch} />
+                <LayoutGroup id="sidebar-tablet-drawer">
+                  <ExpandedSidebarContent
+                    onClose={onClose}
+                    location={location}
+                    onOpenSearch={onOpenSearch}
+                    showCollapseBtn={false}
+                  />
                 </LayoutGroup>
               </motion.div>
             </>
@@ -342,11 +578,42 @@ const Sidebar = ({ isOpen, onClose, onOpenSearch }) => {
         </AnimatePresence>
       </div>
 
-      {/* Desktop Static Sidebar */}
-      <aside className="hidden md:block fixed left-0 top-0 h-full w-64 z-40">
-        <LayoutGroup id="sidebar-desktop">
-          <SidebarContent onClose={onClose} location={location} onOpenSearch={onOpenSearch} />
-        </LayoutGroup>
+      {/* 3. Tablet Compact Sidebar (md to lg — permanent compact rail) */}
+      <aside
+        className="hidden md:block lg:hidden fixed left-0 top-0 h-full w-[76px] z-40"
+        aria-label="Sidebar tablet ringkas"
+      >
+        <CompactSidebarContent
+          location={location}
+          onOpenSearch={onOpenSearch}
+          onExpand={null}
+        />
+      </aside>
+
+      {/* 4. Desktop Collapsible Sidebar (lg+) */}
+      <aside
+        className={`hidden lg:block fixed left-0 top-0 h-full z-40 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          isRailCollapsed ? "w-[76px]" : "w-64"
+        }`}
+        aria-label="Sidebar utama"
+      >
+        {isRailCollapsed ? (
+          <CompactSidebarContent
+            location={location}
+            onOpenSearch={onOpenSearch}
+            onExpand={onToggleRail}
+          />
+        ) : (
+          <LayoutGroup id="sidebar-desktop">
+            <ExpandedSidebarContent
+              onClose={undefined}
+              location={location}
+              onOpenSearch={onOpenSearch}
+              onToggleRail={onToggleRail}
+              showCollapseBtn={true}
+            />
+          </LayoutGroup>
+        )}
       </aside>
     </>
   );

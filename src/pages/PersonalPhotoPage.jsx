@@ -580,97 +580,63 @@ function PersonalPhotoVault() {
 
         {/* Photo Masonry Grid */}
         {!loading && !error && filteredPhotos.length > 0 && (
-          <div className="columns-2 sm:columns-3 md:columns-4 lg:columns-5 xl:columns-6 gap-3 space-y-3">
+          <div className="masonry-grid">
             {filteredPhotos.map((photo, i) => (
-              <motion.div
+              <article
                 key={photo.id}
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: Math.min(i * 0.03, 0.3) }}
-                className="relative group break-inside-avoid rounded-2xl overflow-hidden cursor-pointer transition-all duration-300"
-                style={{
-                  background: "rgb(var(--bg-1) / 0.85)",
-                  border: "1px solid rgba(255, 255, 255, 0.06)",
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.borderColor = "rgba(0, 229, 255, 0.4)";
-                  e.currentTarget.style.boxShadow =
-                    "0 16px 40px rgba(0, 0, 0, 0.6), 0 0 25px rgba(0, 229, 255, 0.15)";
-                  e.currentTarget.style.transform = "translateY(-3px)";
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.borderColor = "rgba(255, 255, 255, 0.06)";
-                  e.currentTarget.style.boxShadow = "none";
-                  e.currentTarget.style.transform = "translateY(0)";
-                }}
                 onClick={() => setSelectedIndex(i)}
+                className="masonry-item media-card relative group overflow-hidden cursor-pointer flex flex-col"
               >
-                <img
-                  src={photo.url}
-                  alt={photo.caption || `Foto ${i + 1}`}
-                  className="w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  loading="lazy"
-                  decoding="async"
-                />
+                <div className="relative w-full overflow-hidden bg-surface-200">
+                  <img
+                    src={photo.url}
+                    alt={photo.caption || `Foto ${i + 1}`}
+                    className="w-full h-auto block object-cover transition-transform duration-500 md:group-hover:scale-[1.04]"
+                    loading="lazy"
+                    decoding="async"
+                  />
 
-                {/* Hover Overlay */}
-                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center pointer-events-none">
-                  <div
-                    className="w-10 h-10 rounded-full flex items-center justify-center"
-                    style={{
-                      background: "#00e5ff",
-                      boxShadow: "0 0 20px rgba(0, 229, 255, 0.6)",
-                    }}
-                  >
-                    <ZoomIn size={20} className="text-black" />
+                  <div className="absolute inset-0 bg-[rgb(0_0_0/0.25)] opacity-0 group-hover:opacity-100 transition-opacity duration-250 flex items-center justify-center pointer-events-none">
+                    <span className="w-10 h-10 rounded-full bg-[rgb(255_255_255/0.94)] text-[#111] flex items-center justify-center shadow-xl">
+                      <ZoomIn size={18} />
+                    </span>
+                  </div>
+
+                  {/* Action Buttons: Download & Delete */}
+                  <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5 z-20">
+                    <button
+                      type="button"
+                      onClick={(e) => handleDownload(photo, e)}
+                      disabled={downloadingId === photo.id}
+                      className="p-2 rounded-xl bg-[rgb(0_0_0/0.65)] hover:bg-[rgb(0_0_0/0.85)] backdrop-blur-md border border-[rgb(255_255_255/0.14)] text-[#fff] active:scale-95 transition-all cursor-pointer opacity-90 sm:opacity-0 sm:group-hover:opacity-100 disabled:opacity-50"
+                      title="Unduh foto ini"
+                    >
+                      {downloadingId === photo.id ? (
+                        <Loader2 size={13} className="animate-spin" />
+                      ) : (
+                        <Download size={13} />
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={(e) => deletePhoto(photo.id, e)}
+                      className="p-2 rounded-xl bg-[rgb(0_0_0/0.65)] hover:bg-rose-600 backdrop-blur-md border border-[rgb(255_255_255/0.14)] text-[#fff] opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-all cursor-pointer"
+                      title="Hapus foto permanen"
+                    >
+                      <Trash2 size={13} />
+                    </button>
                   </div>
                 </div>
 
-                {/* Action Buttons: Download & Delete */}
-                <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5 z-20">
-                  <button
-                    type="button"
-                    onClick={(e) => handleDownload(photo, e)}
-                    disabled={downloadingId === photo.id}
-                    className="p-2 rounded-xl text-gray-200 hover:text-cyan-300 active:scale-95 transition-all shadow-xl cursor-pointer opacity-90 sm:opacity-0 sm:group-hover:opacity-100 disabled:opacity-50"
-                    style={{
-                      background: "rgba(0, 0, 0, 0.75)",
-                      backdropFilter: "blur(8px)",
-                      border: "1px solid rgba(0, 229, 255, 0.3)",
-                    }}
-                    title="Unduh foto ini"
-                  >
-                    {downloadingId === photo.id ? (
-                      <Loader2 size={13} className="animate-spin text-cyan-400" />
-                    ) : (
-                      <Download size={13} className="text-cyan-400" />
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={(e) => deletePhoto(photo.id, e)}
-                    className="p-2 rounded-xl text-neon-red opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-all cursor-pointer"
-                    style={{
-                      background: "rgba(0, 0, 0, 0.75)",
-                      backdropFilter: "blur(8px)",
-                      border: "1px solid rgba(139, 92, 246, 0.3)",
-                    }}
-                    title="Hapus foto permanen"
-                  >
-                    <Trash2 size={13} />
-                  </button>
-                </div>
-
-                {/* Caption */}
                 {photo.caption && (
-                  <div className="absolute bottom-0 inset-x-0 p-3 pt-6 bg-gradient-to-t from-black via-black/80 to-transparent">
-                    <p className="text-xs text-gray-200 line-clamp-2 leading-tight">
+                  <div className="p-3 bg-surface-50 border-t border-white/[0.05]">
+                    <p className="text-xs font-medium text-gray-200 line-clamp-2 leading-snug">
                       {photo.caption}
                     </p>
                   </div>
                 )}
-              </motion.div>
+              </article>
             ))}
           </div>
         )}

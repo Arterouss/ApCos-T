@@ -355,6 +355,120 @@ body.reader-active .mobile-nav-bar {
     color: rgb(var(--c-white));
   }
 
+  /* ── Responsive Content-Aware Grids & Masonry ─────────────────────── */
+  .media-card {
+    background: rgb(var(--bg-1));
+    border: 1px solid rgb(var(--c-white) / 0.07);
+    border-radius: 1.25rem;
+    box-shadow: var(--shadow-sm);
+    transition:
+      transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 0.25s ease,
+      box-shadow 0.28s ease,
+      background-color 0.25s ease;
+  }
+  @media (hover: hover) {
+    .media-card:hover {
+      transform: translateY(-4px);
+      border-color: rgb(var(--accent) / 0.38);
+      box-shadow: var(--shadow-lg), 0 0 0 1px rgb(var(--accent) / 0.12);
+    }
+  }
+
+  /* Landscape Video Catalog Grid (16:9 cards) */
+  .video-grid {
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 1.125rem;
+  }
+  @media (min-width: 640px) {
+    .video-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+  }
+  @media (min-width: 1024px) {
+    .video-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1360px) {
+    .video-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  /* Portrait Manga Catalog Grid (2:3 cards) */
+  .manga-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.875rem;
+  }
+  @media (min-width: 640px) {
+    .manga-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.125rem;
+    }
+  }
+  @media (min-width: 900px) {
+    .manga-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1200px) {
+    .manga-grid {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+  }
+  @media (min-width: 1480px) {
+    .manga-grid {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+  }
+
+  /* Flexible Responsive Masonry Grid (Photos & Mixed Media) */
+  .masonry-grid {
+    column-count: 2;
+    column-gap: 0.875rem;
+  }
+  @media (min-width: 640px) {
+    .masonry-grid {
+      column-count: 3;
+      column-gap: 1.125rem;
+    }
+  }
+  @media (min-width: 1024px) {
+    .masonry-grid {
+      column-count: 4;
+      column-gap: 1.25rem;
+    }
+  }
+  @media (min-width: 1400px) {
+    .masonry-grid {
+      column-count: 5;
+    }
+  }
+
+  .masonry-item {
+    break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+    margin-bottom: 0.875rem;
+    display: inline-block;
+    width: 100%;
+    vertical-align: top;
+  }
+  @media (min-width: 640px) {
+    .masonry-item {
+      margin-bottom: 1.125rem;
+    }
+  }
+  @media (min-width: 1024px) {
+    .masonry-item {
+      margin-bottom: 1.25rem;
+    }
+  }
+
   .skeleton {
     position: relative;
     overflow: hidden;

@@ -979,7 +979,7 @@ function PersonalVideoVault() {
 
         {/* Filter Toolbar: Tab Drive, Sort & Search */}
         {folderLinks.length > 0 && (
-          <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-neutral-900/60 p-2.5 rounded-2xl border border-white/5">
+          <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-surface-50 p-3 rounded-2xl border border-white/[0.07] shadow-soft">
             {/* Drive Tabs */}
             <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-1 md:pb-0">
               <button
@@ -1142,7 +1142,7 @@ function PersonalVideoVault() {
               </span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
+            <div className="video-grid">
               {filteredVideos.map((video, i) => {
                 const prog = progressMap[video.id];
                 const pct =
@@ -1153,29 +1153,31 @@ function PersonalVideoVault() {
                 return (
                   <motion.div
                     key={video.id}
-                    initial={{ opacity: 0, y: 16 }}
+                    initial={{ opacity: 0, y: 14 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: Math.min(i * 0.02, 0.35) }}
-                    className="group bg-neutral-900 rounded-2xl overflow-hidden border border-white/5 hover:border-indigo-500/40 shadow-lg cursor-pointer transition-all hover:shadow-indigo-500/10 md:hover:-translate-y-0.5 active:scale-98"
+                    transition={{ delay: Math.min(i * 0.02, 0.25) }}
+                    className="media-card group overflow-hidden cursor-pointer flex flex-col active:scale-[0.98]"
                     onClick={() => openVideo(video)}
                   >
-                    <div className="aspect-video relative overflow-hidden bg-black flex items-center justify-center">
+                    <div className="aspect-video relative overflow-hidden bg-surface-200 flex items-center justify-center">
                       {video.thumbnail ? (
                         <img
                           src={video.thumbnail}
                           alt={video.title}
                           loading="lazy"
                           decoding="async"
-                          className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity duration-300"
+                          className="w-full h-full object-cover transition-transform duration-500 md:group-hover:scale-105"
                         />
                       ) : (
-                        <Film size={28} className="text-gray-700" />
+                        <Film size={28} className="text-gray-500" />
                       )}
+
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[rgb(0_0_0/0.72)] to-transparent" />
 
                       {/* Drive Badge */}
                       {folderLinks.length > 1 && video.driveLabel && (
-                        <div className="absolute top-1.5 left-1.5 z-10">
-                          <span className="px-1.5 py-0.5 rounded-md bg-black/75 backdrop-blur-md text-indigo-300 font-bold text-[9px] sm:text-[10px] border border-white/10 shadow">
+                        <div className="absolute top-2.5 left-2.5 z-10">
+                          <span className="px-2 py-0.5 rounded-lg bg-[rgb(0_0_0/0.65)] backdrop-blur-md text-[#fff] font-bold text-[10px] border border-[rgb(255_255_255/0.14)]">
                             {video.driveLabel}
                           </span>
                         </div>
@@ -1183,40 +1185,38 @@ function PersonalVideoVault() {
 
                       {/* Duration Pill */}
                       {video.duration && (
-                        <div className="absolute bottom-1.5 right-1.5 z-10 px-1.5 py-0.5 rounded bg-black/80 text-[9px] sm:text-[10px] font-mono text-white">
+                        <div className="absolute bottom-2.5 right-2.5 z-10 px-2 py-0.5 rounded-md bg-[rgb(0_0_0/0.75)] text-[10.5px] font-mono font-semibold text-[#fff]">
                           {video.duration}
                         </div>
                       )}
 
-                      <div className="absolute inset-0 flex items-center justify-center bg-black/25 group-hover:bg-black/10 transition-colors">
-                        <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-indigo-600/90 backdrop-blur-sm flex items-center justify-center shadow-xl transform scale-95 group-hover:scale-110 transition-transform">
-                          <Play size={18} className="text-white ml-0.5" />
+                      <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-[rgb(0_0_0/0.18)]">
+                        <div className="w-11 h-11 rounded-full bg-[rgb(255_255_255/0.94)] text-[#111] flex items-center justify-center shadow-xl transform scale-90 group-hover:scale-100 transition-transform">
+                          <Play size={18} className="fill-current ml-0.5" />
                         </div>
                       </div>
 
                       {/* Saved Watch Progress Bar */}
                       {pct > 2 && (
-                        <div className="absolute bottom-0 inset-x-0 h-1 bg-white/15 z-20">
+                        <div className="absolute bottom-0 inset-x-0 h-1 bg-[rgb(255_255_255/0.2)] z-20">
                           <div
-                            className="h-full bg-gradient-to-r from-indigo-400 to-cyan-400"
+                            className="h-full bg-gradient-to-r from-violet-400 to-indigo-400"
                             style={{ width: `${pct}%` }}
                           />
                         </div>
                       )}
                     </div>
 
-                    <div className="p-2.5 sm:p-3">
-                      <h3 className="text-xs sm:text-sm font-semibold text-gray-200 line-clamp-2 leading-tight group-hover:text-indigo-400 transition-colors mb-1.5">
+                    <div className="p-3 sm:p-3.5 flex-1 flex flex-col justify-between bg-surface-50">
+                      <h3 className="text-[13px] sm:text-[13.5px] font-semibold text-gray-100 line-clamp-2 leading-snug group-hover:text-accent-soft transition-colors">
                         {video.title}
                       </h3>
-                      <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-[10px] sm:text-xs text-gray-500">
-                        {video.size && (
-                          <span className="flex items-center gap-1">
-                            <HardDrive size={10} /> {video.size}
-                          </span>
-                        )}
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-gray-500 pt-2 mt-2 border-t border-white/[0.05]">
+                        <span className="flex items-center gap-1">
+                          <HardDrive size={11} /> {video.size || "Google Drive"}
+                        </span>
                         {pct > 2 && pct < 95 && (
-                          <span className="text-cyan-400 font-mono">{pct}%</span>
+                          <span className="text-accent-soft font-mono font-semibold">{pct}% ditonton</span>
                         )}
                       </div>
                     </div>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -12,259 +12,85 @@ import {
   Flame,
   Clock,
   Box,
-  Search,
   Lock,
+  Unlock,
   Clapperboard,
   CirclePlay,
-  Video,
   Shirt,
   Tv,
   Heart,
   ArrowUpRight,
-  Command,
+  Shuffle,
+  Images,
+  LayoutGrid,
 } from "lucide-react";
 import axios from "axios";
 import FavoriteButton from "../components/FavoriteButton";
+import MediaCard from "../components/ui/MediaCard";
+import { MediaSkeletonGrid } from "../components/ui/CatalogKit";
 import { useVault } from "../context/VaultContext";
+import { useFavorites } from "../hooks/useFavorites";
 
 // Services
 import { getHentaiPlayList } from "../services/hentaiPlayService";
 import { getPorn3dxList } from "../services/porn3dxService";
 import { getDoujinList } from "../services/doujinService";
+import { getCosplayLatest } from "../services/cosplayService";
 import { filterBlockedItems } from "../utils/contentFilter";
 
 const DEFAULT_HERO_BG =
   "https://images.unsplash.com/photo-1578632767115-351597cf2477?q=80&w=1920&auto=format&fit=crop";
 
-const greeting = () => {
-  const h = new Date().getHours();
-  if (h < 4) return "Selamat malam";
-  if (h < 11) return "Selamat pagi";
-  if (h < 15) return "Selamat siang";
-  if (h < 18) return "Selamat sore";
-  return "Selamat malam";
-};
-
-// ── Quick access tiles ──────────────────────────────────────────────────
-const QUICK_LINKS = [
-  { name: "Reels", sub: "Swipe video acak", path: "/reels", icon: Flame, tint: "from-violet-500 to-indigo-500" },
-  { name: "Javtiful", sub: "JAV HD", path: "/javtiful", icon: Clapperboard, tint: "from-sky-500 to-blue-600" },
-  { name: "Jav.Guru", sub: "Streaming JAV", path: "/hanimetv", icon: Tv, tint: "from-cyan-500 to-sky-600" },
-  { name: "HentaiPlay", sub: "Anime sub Indo", path: "/hentaiplay", icon: CirclePlay, tint: "from-fuchsia-500 to-purple-600" },
-  { name: "Porn3dx", sub: "Animasi 3D", path: "/porn3dx", icon: Box, tint: "from-teal-500 to-emerald-600" },
-  { name: "Doujin Desu", sub: "Manga & manhwa", path: "/doujin", icon: Book, tint: "from-amber-500 to-orange-600" },
-  { name: "Nhentai", sub: "Doujinshi klasik", path: "/nhentai", icon: BookOpen, tint: "from-purple-500 to-violet-600" },
-  { name: "Cosplay", sub: "Galeri Telegram", path: "/cosplay", icon: Shirt, tint: "from-indigo-500 to-blue-600" },
+const PORTAL_TILES = [
+  { name: "Javtiful", sub: "JAV HD Preview", path: "/javtiful", icon: Clapperboard, tint: "from-amber-500 to-orange-600", group: "video" },
+  { name: "Jav.Guru", sub: "Streaming Multi-Server", path: "/hanimetv", icon: Tv, tint: "from-cyan-500 to-sky-600", group: "video" },
+  { name: "HentaiPlay", sub: "Anime Sub Indo", path: "/hentaiplay", icon: CirclePlay, tint: "from-fuchsia-500 to-purple-600", group: "video" },
+  { name: "Porn3dx", sub: "Animasi & Render 3D", path: "/porn3dx", icon: Box, tint: "from-teal-500 to-emerald-600", group: "video" },
+  { name: "Doujin Desu", sub: "Manga & Manhwa ID", path: "/doujin", icon: Book, tint: "from-amber-500 to-rose-500", group: "manga" },
+  { name: "Nhentai", sub: "Doujinshi Lengkap", path: "/nhentai", icon: BookOpen, tint: "from-purple-500 to-violet-600", group: "manga" },
+  { name: "Cosplay Tele", sub: "Photo Pack HD", path: "/cosplay", icon: Shirt, tint: "from-indigo-500 to-violet-600", group: "photo" },
+  { name: "Realbooru & R34", sub: "Galeri & Booru Tag", path: "/rule34", icon: Images, tint: "from-emerald-500 to-teal-600", group: "photo" },
 ];
 
-// ── Carousel ────────────────────────────────────────────────────────────
-const MediaCarousel = ({ title, subtitle, icon: Icon, viewAllLink, children }) => {
-  const scrollRef = useRef(null);
-  const drag = useRef({ down: false, startX: 0, scrollLeft: 0, moved: false });
-  const [canLeft, setCanLeft] = useState(false);
-  const [canRight, setCanRight] = useState(true);
+const HOME_TABS = [
+  { id: "all", label: "Semua Konten", icon: LayoutGrid },
+  { id: "video", label: "Video (Landscape)", icon: Film },
+  { id: "manga", label: "Manga (Portrait)", icon: BookOpen },
+  { id: "photo", label: "Foto (Masonry)", icon: Camera },
+];
 
-  const updateArrows = useCallback(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    setCanLeft(el.scrollLeft > 4);
-    setCanRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
-  }, []);
-
-  useEffect(() => {
-    updateArrows();
-    const el = scrollRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(updateArrows);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [updateArrows, children]);
-
-  const scroll = (dir) => {
-    const el = scrollRef.current;
-    if (!el) return;
-    el.scrollBy({ left: (dir === "left" ? -1 : 1) * el.clientWidth * 0.8, behavior: "smooth" });
-  };
-
-  const onMouseDown = (e) => {
-    const el = scrollRef.current;
-    drag.current = { down: true, startX: e.pageX, scrollLeft: el.scrollLeft, moved: false };
-  };
-  const endDrag = () => {
-    drag.current.down = false;
-  };
-  const onMouseMove = (e) => {
-    if (!drag.current.down) return;
-    const dx = e.pageX - drag.current.startX;
-    if (Math.abs(dx) > 5) drag.current.moved = true;
-    if (drag.current.moved) {
-      e.preventDefault();
-      scrollRef.current.scrollLeft = drag.current.scrollLeft - dx;
-    }
-  };
-  // Cegah klik tak sengaja setelah drag
-  const onClickCapture = (e) => {
-    if (drag.current.moved) {
-      e.preventDefault();
-      e.stopPropagation();
-      drag.current.moved = false;
-    }
-  };
-
-  return (
-    <section className="mb-10 sm:mb-14">
-      <div className="flex items-end justify-between gap-3 px-4 sm:px-8 mb-4">
-        <div className="flex items-center gap-3 min-w-0">
-          {Icon && (
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-accent/10 text-accent-soft shrink-0">
-              <Icon size={18} />
-            </div>
-          )}
-          <div className="min-w-0">
-            <h2 className="section-title text-[17px] sm:text-xl truncate">{title}</h2>
-            {subtitle && <p className="text-xs text-gray-500 truncate">{subtitle}</p>}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          {viewAllLink && (
-            <Link
-              to={viewAllLink}
-              className="group/btn inline-flex items-center gap-0.5 text-xs font-semibold text-gray-400 hover:text-accent-soft px-2.5 py-1.5 rounded-lg hover:bg-white/[0.04] transition-colors"
-            >
-              Lihat semua
-              <ChevronRight size={14} className="group-hover/btn:translate-x-0.5 transition-transform" />
-            </Link>
-          )}
-          <button
-            onClick={() => scroll("left")}
-            disabled={!canLeft}
-            className="hidden md:inline-flex icon-btn w-8 h-8 rounded-full disabled:opacity-30 disabled:pointer-events-none"
-            aria-label="Geser kiri"
-          >
-            <ChevronLeft size={16} />
-          </button>
-          <button
-            onClick={() => scroll("right")}
-            disabled={!canRight}
-            className="hidden md:inline-flex icon-btn w-8 h-8 rounded-full disabled:opacity-30 disabled:pointer-events-none"
-            aria-label="Geser kanan"
-          >
-            <ChevronRight size={16} />
-          </button>
-        </div>
+const SectionHeading = ({ icon: Icon, title, subtitle, to, linkLabel = "Lihat semua" }) => (
+  <div className="flex items-end justify-between gap-3 mb-4 sm:mb-5">
+    <div className="flex items-center gap-3 min-w-0">
+      {Icon && (
+        <span className="w-10 h-10 rounded-2xl bg-accent/12 border border-accent/20 text-accent-soft flex items-center justify-center shrink-0">
+          <Icon size={18} />
+        </span>
+      )}
+      <div className="min-w-0">
+        <h2 className="section-title text-lg sm:text-xl truncate">{title}</h2>
+        {subtitle && <p className="text-xs text-gray-500 truncate mt-0.5">{subtitle}</p>}
       </div>
-
-      <div className="relative">
-        <div
-          ref={scrollRef}
-          onScroll={updateArrows}
-          onMouseDown={onMouseDown}
-          onMouseLeave={endDrag}
-          onMouseUp={endDrag}
-          onMouseMove={onMouseMove}
-          onClickCapture={onClickCapture}
-          className="flex gap-3 sm:gap-4 overflow-x-auto scrollbar-none px-4 sm:px-8 pb-2 select-none snap-x snap-mandatory md:snap-none scroll-px-4 md:cursor-grab md:active:cursor-grabbing"
-          style={{ WebkitOverflowScrolling: "touch" }}
-        >
-          {children}
-        </div>
-        {/* Fade tepi kanan */}
-        <div
-          className={`hidden md:block pointer-events-none absolute right-0 top-0 bottom-2 w-16 bg-gradient-to-l from-surface to-transparent transition-opacity ${
-            canRight ? "opacity-100" : "opacity-0"
-          }`}
-        />
-      </div>
-    </section>
-  );
-};
-
-// ── Card ────────────────────────────────────────────────────────────────
-const MediaCard = ({
-  onClick,
-  image,
-  title,
-  badge,
-  duration,
-  aspectClass = "aspect-video",
-  widthClass = "w-56 sm:w-64",
-  favItem,
-}) => (
-  <div className={`${widthClass} shrink-0 snap-start group relative`}>
-    <div
-      onClick={onClick}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onClick?.()}
-      className="cursor-pointer outline-none"
-    >
-      <div
-        className={`relative ${aspectClass} rounded-2xl overflow-hidden bg-surface-200 ring-1 ring-white/[0.06] transition-all duration-300 group-hover:ring-accent/40 group-hover:shadow-lift group-active:scale-[0.98]`}
-      >
-        {image ? (
-          <img
-            src={image}
-            alt={title}
-            className="w-full h-full object-cover transition-transform duration-500 ease-out md:group-hover:scale-[1.06]"
-            loading="lazy"
-            decoding="async"
-            draggable={false}
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <Film size={28} className="text-gray-600" />
-          </div>
-        )}
-
-        <div className="absolute inset-0 bg-gradient-to-t from-[rgb(0_0_0/0.55)] via-transparent to-transparent opacity-80" />
-
-        <div className="absolute top-2 left-2 right-11 flex items-center gap-1.5">
-          {badge && (
-            <span className="max-w-full truncate text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[rgb(0_0_0/0.55)] backdrop-blur-md text-[#fff]">
-              {badge}
-            </span>
-          )}
-        </div>
-
-        {duration && (
-          <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-[rgb(0_0_0/0.65)] text-[#fff]">
-            <Clock size={10} /> {duration}
-          </span>
-        )}
-
-        <div className="absolute inset-0 hidden md:flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-          <span className="w-12 h-12 rounded-full flex items-center justify-center bg-[rgb(255_255_255/0.95)] text-[#111] shadow-xl scale-90 group-hover:scale-100 transition-transform duration-300">
-            <Play size={20} className="fill-current ml-0.5" />
-          </span>
-        </div>
-      </div>
-
-      <h3 className="mt-2.5 px-0.5 text-[13px] sm:text-sm font-semibold text-gray-200 group-hover:text-white line-clamp-2 leading-snug transition-colors">
-        {title}
-      </h3>
     </div>
 
-    {favItem && (
-      <FavoriteButton item={favItem} variant="card" className="absolute top-2 right-2 z-10" />
+    {to && (
+      <Link
+        to={to}
+        className="group inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-surface-50 hover:bg-surface-200 border border-white/[0.07] text-xs font-semibold text-gray-300 hover:text-accent-soft transition-all shrink-0"
+      >
+        <span>{linkLabel}</span>
+        <ChevronRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
+      </Link>
     )}
   </div>
 );
 
-const SkeletonCard = ({ w = "w-56 sm:w-64", aspect = "aspect-video" }) => (
-  <div className={`${w} shrink-0 space-y-2.5`}>
-    <div className={`skeleton ${aspect} rounded-2xl`} />
-    <div className="skeleton h-3 w-4/5 rounded-md" />
-    <div className="skeleton h-3 w-1/2 rounded-md" />
-  </div>
-);
-
-const EmptyRow = ({ icon: Icon, title, desc, to, cta }) => (
-  <div className="w-full max-w-md mx-auto py-8 px-6 rounded-2xl glass-card text-center">
-    <div className="w-12 h-12 mx-auto mb-3 rounded-2xl bg-accent/10 text-accent-soft flex items-center justify-center">
+const EmptySection = ({ icon: Icon, title, desc, to, cta }) => (
+  <div className="rounded-3xl bg-surface-50 border border-white/[0.07] p-8 text-center max-w-md mx-auto">
+    <div className="w-12 h-12 mx-auto mb-3 rounded-2xl bg-accent/12 text-accent-soft flex items-center justify-center">
       <Icon size={22} />
     </div>
-    <h4 className="text-sm font-bold text-white">{title}</h4>
+    <h3 className="text-sm font-bold text-white">{title}</h3>
     <p className="text-xs text-gray-400 mt-1 mb-4">{desc}</p>
     {to && (
       <Link to={to} className="btn-primary text-xs py-2 px-4">
@@ -274,8 +100,7 @@ const EmptyRow = ({ icon: Icon, title, desc, to, cta }) => (
   </div>
 );
 
-// ── Hero (rotating spotlight) ───────────────────────────────────────────
-const HeroSpotlight = ({ items, loading, onPlay, onBrowse }) => {
+const HeroSpotlight = ({ items, loading, onPlay }) => {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const slides = items.slice(0, 5);
@@ -297,14 +122,14 @@ const HeroSpotlight = ({ items, loading, onPlay, onBrowse }) => {
   };
 
   if (loading && !current) {
-    return <div className="skeleton rounded-3xl h-[360px] sm:h-[420px] lg:h-[460px]" />;
+    return <div className="skeleton rounded-3xl h-[320px] sm:h-[360px] lg:h-full min-h-[320px]" />;
   }
 
   const bg = current?.cover_url || current?.thumbnail || DEFAULT_HERO_BG;
 
   return (
     <div
-      className="theme-dark relative rounded-3xl overflow-hidden h-[380px] sm:h-[420px] lg:h-[460px] bg-[#0a0a0f] ring-1 ring-white/[0.06] shadow-lift"
+      className="theme-dark relative rounded-3xl overflow-hidden h-[320px] sm:h-[360px] lg:h-full min-h-[320px] bg-[#0a0a0f] ring-1 ring-white/[0.08] shadow-lift"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
@@ -313,18 +138,19 @@ const HeroSpotlight = ({ items, loading, onPlay, onBrowse }) => {
           key={bg}
           src={bg}
           alt=""
-          initial={{ opacity: 0, scale: 1.06 }}
+          initial={{ opacity: 0, scale: 1.05 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
           className="absolute inset-0 w-full h-full object-cover"
           draggable={false}
         />
       </AnimatePresence>
-      <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0f] via-[#0a0a0f]/55 to-[#0a0a0f]/10" />
-      <div className="absolute inset-0 bg-gradient-to-r from-[#0a0a0f]/90 via-[#0a0a0f]/30 to-transparent" />
 
-      {/* Swipe area untuk HP */}
+      <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0f] via-[#0a0a0f]/60 to-[#0a0a0f]/15" />
+      <div className="absolute inset-0 bg-gradient-to-r from-[#0a0a0f]/90 via-[#0a0a0f]/35 to-transparent" />
+
+      {/* Touch swipe area */}
       <motion.div
         className="absolute inset-0"
         drag="x"
@@ -336,49 +162,52 @@ const HeroSpotlight = ({ items, loading, onPlay, onBrowse }) => {
         }}
       />
 
-      <div className="relative z-10 h-full flex flex-col justify-end p-5 sm:p-8 lg:p-10 pointer-events-none">
+      <div className="relative z-10 h-full flex flex-col justify-end p-5 sm:p-7 lg:p-8 pointer-events-none">
         <AnimatePresence mode="wait">
           <motion.div
             key={current?.slug || "welcome"}
-            initial={{ opacity: 0, y: 16 }}
+            initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="max-w-2xl"
+            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            className="max-w-xl"
           >
-            <div className="flex flex-wrap items-center gap-2 mb-3">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-bold uppercase tracking-wider bg-white/15 backdrop-blur-md text-white">
-                <Flame size={12} className="text-violet-300" /> Sorotan
+            <div className="flex flex-wrap items-center gap-2 mb-2.5">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-bold uppercase tracking-wider bg-violet-500/25 border border-violet-400/30 backdrop-blur-md text-violet-200">
+                <Flame size={12} /> Sorotan Utama
               </span>
               {current?.categories?.[0] && (
-                <span className="px-2.5 py-1 rounded-full text-[10.5px] font-semibold bg-white/10 backdrop-blur-md text-gray-200">
+                <span className="px-2.5 py-1 rounded-full text-[10.5px] font-semibold bg-white/12 backdrop-blur-md text-gray-200">
                   {current.categories[0]}
                 </span>
               )}
               {current?.duration && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-semibold bg-white/10 backdrop-blur-md text-gray-200">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-semibold bg-white/12 backdrop-blur-md text-gray-200">
                   <Clock size={11} /> {current.duration}
                 </span>
               )}
             </div>
-            <h1 className="font-display font-extrabold text-white tracking-tight leading-[1.1] text-2xl sm:text-4xl lg:text-5xl line-clamp-2">
-              {current?.title || "Selamat datang di ApiCos"}
+
+            <h1 className="font-display font-extrabold text-white tracking-tight leading-[1.12] text-2xl sm:text-3xl lg:text-4xl line-clamp-2">
+              {current?.title || "Jelajahi Koleksi Media Modern"}
             </h1>
-            <p className="mt-3 text-[13px] sm:text-sm text-gray-300 max-w-xl line-clamp-2 leading-relaxed">
+            <p className="mt-2 text-xs sm:text-sm text-gray-300 max-w-lg line-clamp-2 leading-relaxed">
               {current?.description ||
-                "Semua tontonan, bacaan, dan galeri favoritmu dalam satu tempat yang rapi."}
+                "Video HD landscape, pustaka manga portrait, dan galeri foto masonry dalam satu dashboard responsif."}
             </p>
           </motion.div>
         </AnimatePresence>
 
-        <div className="mt-5 flex flex-wrap items-center gap-2.5 pointer-events-auto">
+        <div className="mt-4 sm:mt-5 flex flex-wrap items-center gap-2.5 pointer-events-auto">
           <button
+            type="button"
             onClick={() => onPlay(current)}
-            className="inline-flex items-center gap-2 h-11 px-6 rounded-full bg-white text-[#111] font-bold text-sm hover:bg-gray-100 active:scale-95 transition-all shadow-lg cursor-pointer"
+            className="inline-flex items-center gap-2 h-10 sm:h-11 px-5 sm:px-6 rounded-full bg-white text-[#111] font-bold text-xs sm:text-sm hover:bg-gray-100 active:scale-95 transition-all shadow-lg cursor-pointer"
           >
-            <Play size={17} className="fill-current" />
-            {current ? "Putar sekarang" : "Mulai menonton"}
+            <Play size={16} className="fill-current" />
+            <span>{current ? "Putar Sekarang" : "Mulai Menonton"}</span>
           </button>
+
           {current && (
             <FavoriteButton
               item={{
@@ -393,33 +222,28 @@ const HeroSpotlight = ({ items, loading, onPlay, onBrowse }) => {
               showText={true}
             />
           )}
-          <button
-            onClick={onBrowse}
-            className="hidden sm:inline-flex items-center gap-2 h-11 px-5 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-white font-semibold text-sm active:scale-95 transition-all cursor-pointer"
-          >
-            Jelajahi katalog
-          </button>
         </div>
       </div>
 
-      {/* Indikator & navigasi slide */}
       {slides.length > 1 && (
-        <div className="absolute z-20 right-5 bottom-5 sm:right-8 sm:bottom-8 flex items-center gap-2">
+        <div className="absolute z-20 right-4 bottom-4 sm:right-6 sm:bottom-6 flex items-center gap-1.5">
           <button
+            type="button"
             onClick={() => go(-1)}
-            className="hidden sm:flex w-9 h-9 rounded-full items-center justify-center bg-white/10 hover:bg-white/20 backdrop-blur-md text-white transition-colors cursor-pointer"
+            className="hidden sm:flex w-8 h-8 rounded-full items-center justify-center bg-white/12 hover:bg-white/22 backdrop-blur-md text-white transition-colors cursor-pointer"
             aria-label="Sebelumnya"
           >
-            <ChevronLeft size={18} />
+            <ChevronLeft size={16} />
           </button>
-          <div className="flex items-center gap-1.5 px-2.5 py-2 rounded-full bg-black/30 backdrop-blur-md">
+          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-black/35 backdrop-blur-md">
             {slides.map((s, i) => (
               <button
                 key={s.slug || i}
+                type="button"
                 onClick={() => setIndex(i)}
                 aria-label={`Slide ${i + 1}`}
                 className="relative h-1.5 rounded-full overflow-hidden bg-white/25 transition-all duration-300 cursor-pointer"
-                style={{ width: i === index ? 22 : 6 }}
+                style={{ width: i === index ? 20 : 6 }}
               >
                 {i === index && (
                   <motion.span
@@ -434,11 +258,12 @@ const HeroSpotlight = ({ items, loading, onPlay, onBrowse }) => {
             ))}
           </div>
           <button
+            type="button"
             onClick={() => go(1)}
-            className="hidden sm:flex w-9 h-9 rounded-full items-center justify-center bg-white/10 hover:bg-white/20 backdrop-blur-md text-white transition-colors cursor-pointer"
+            className="hidden sm:flex w-8 h-8 rounded-full items-center justify-center bg-white/12 hover:bg-white/22 backdrop-blur-md text-white transition-colors cursor-pointer"
             aria-label="Berikutnya"
           >
-            <ChevronRight size={18} />
+            <ChevronRight size={16} />
           </button>
         </div>
       )}
@@ -446,22 +271,16 @@ const HeroSpotlight = ({ items, loading, onPlay, onBrowse }) => {
   );
 };
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 14 },
-  show: (i = 0) => ({
-    opacity: 1,
-    y: 0,
-    transition: { delay: i * 0.04, duration: 0.4, ease: [0.22, 1, 0.36, 1] },
-  }),
-};
-
-export default function Home({ onOpenSearch }) {
+export default function Home() {
   const navigate = useNavigate();
   const { isUnlocked } = useVault();
+  const { favorites } = useFavorites();
 
+  const [activeTab, setActiveTab] = useState("all");
   const [hentaiPlayVideos, setHentaiPlayVideos] = useState([]);
   const [porn3dxItems, setPorn3dxItems] = useState([]);
   const [doujinList, setDoujinList] = useState([]);
+  const [cosplayItems, setCosplayItems] = useState([]);
   const [telegramPhotos, setTelegramPhotos] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -471,10 +290,11 @@ export default function Home({ onOpenSearch }) {
     async function loadShowcaseData() {
       setLoading(true);
       try {
-        const [hpRes, p3dxRes, doujinRes, teleRes] = await Promise.allSettled([
+        const [hpRes, p3dxRes, doujinRes, cosRes, teleRes] = await Promise.allSettled([
           getHentaiPlayList(1),
           getPorn3dxList(1),
           getDoujinList(1),
+          getCosplayLatest(1),
           isUnlocked ? axios.get("/api/personal/photos") : Promise.resolve(null),
         ]);
 
@@ -495,11 +315,15 @@ export default function Home({ onOpenSearch }) {
           setDoujinList(filterBlockedItems(rawDList));
         }
 
+        if (cosRes.status === "fulfilled" && Array.isArray(cosRes.value)) {
+          setCosplayItems(filterBlockedItems(cosRes.value));
+        }
+
         if (teleRes.status === "fulfilled" && teleRes.value?.data?.success) {
           setTelegramPhotos(teleRes.value.data.data.slice(0, 10));
         }
       } catch (err) {
-        console.error("Gagal memuat data showcase:", err);
+        console.error("Gagal memuat data beranda:", err);
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -516,256 +340,412 @@ export default function Home({ onOpenSearch }) {
     else navigate("/hentaiplay");
   };
 
+  // Gabungkan pool untuk tombol "Acak Konten"
+  const handleSurpriseMe = () => {
+    const candidates = [
+      ...hentaiPlayVideos.map((v) => `/hentaiplay/video/${encodeURIComponent(v.slug)}`),
+      ...porn3dxItems.map((p) => `/porn3dx/${encodeURIComponent(p.slug)}`),
+      ...doujinList.map((d) => `/doujin/${encodeURIComponent(d.slug)}`),
+      ...cosplayItems.map((c) => `/cosplay/${c.slug}`),
+    ].filter(Boolean);
+
+    if (candidates.length > 0) {
+      const target = candidates[Math.floor(Math.random() * candidates.length)];
+      navigate(target);
+    } else {
+      navigate("/reels");
+    }
+  };
+
+  // Feed Foto Masonry: gabungkan Vault (jika terbuka), Cosplay Tele, & 3D Renders
+  const masonryFeed = useMemo(() => {
+    const list = [];
+    if (isUnlocked && telegramPhotos.length > 0) {
+      telegramPhotos.slice(0, 5).forEach((p) => {
+        list.push({
+          key: `tele-${p.id}`,
+          to: "/personal-photo",
+          image: p.proxyUrl || p.url,
+          title: p.caption || "Foto Vault Telegram",
+          badge: "Vault Pribadi",
+          metaLeft: "Telegram Sync",
+        });
+      });
+    }
+    cosplayItems.slice(0, 10).forEach((c) => {
+      list.push({
+        key: `cos-${c.slug}`,
+        to: `/cosplay/${c.slug}`,
+        image: c.thumbnail,
+        title: c.title,
+        badge: "Cosplay Set",
+        metaLeft: "Cosplay Tele",
+        favItem: {
+          id: c.slug,
+          link: `/cosplay/${c.slug}`,
+          title: c.title,
+          cover_url: c.thumbnail,
+          type: "Cosplay",
+          source: "Cosplay Tele",
+        },
+      });
+    });
+    porn3dxItems
+      .filter((p) => p.type !== "video")
+      .slice(0, 5)
+      .forEach((r) => {
+        list.push({
+          key: `r3d-${r.slug || r.id}`,
+          to: `/porn3dx/${encodeURIComponent(r.slug)}`,
+          image: r.cover_url,
+          title: r.title,
+          badge: "3D Render",
+          views: r.views,
+          metaLeft: "Porn3dx Art",
+          favItem: {
+            id: r.id || r.slug,
+            link: `/porn3dx/${encodeURIComponent(r.slug)}`,
+            title: r.title,
+            cover_url: r.cover_url,
+            type: "3D Porn",
+            source: "Porn3dx",
+          },
+        });
+      });
+    return list.slice(0, 12);
+  }, [isUnlocked, telegramPhotos, cosplayItems, porn3dxItems]);
+
+  const showVideo = activeTab === "all" || activeTab === "video";
+  const showManga = activeTab === "all" || activeTab === "manga";
+  const showPhoto = activeTab === "all" || activeTab === "photo";
+
+  const visiblePortals =
+    activeTab === "all" ? PORTAL_TILES : PORTAL_TILES.filter((p) => p.group === activeTab);
+
   return (
-    <div className="min-h-screen text-white pb-28">
-      {/* ── 1. Header sapaan + pencarian ─────────────────────────────── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-8 pt-5 md:pt-10">
-        <motion.div
-          initial="hidden"
-          animate="show"
-          variants={fadeUp}
-          className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-5 md:mb-7"
-        >
-          <div>
-            <p className="text-sm text-gray-500 font-medium">{greeting()} 👋</p>
-            <h1 className="section-title text-2xl sm:text-3xl mt-0.5">Mau nonton apa hari ini?</h1>
+    <div className="min-h-screen text-white pb-24">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 md:pt-7 space-y-10 sm:space-y-12">
+        {/* ── 1. Bento Spotlight & Quick Action Tiles ─────────────────── */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-8">
+            <HeroSpotlight items={hentaiPlayVideos} loading={loading} onPlay={playItem} />
           </div>
-          <button
-            onClick={onOpenSearch}
-            className="group w-full md:w-80 flex items-center gap-3 h-11 px-4 rounded-2xl glass-input hover:border-accent/40 text-gray-400 hover:text-white transition-colors cursor-pointer text-left"
-          >
-            <Search size={17} className="text-gray-500 group-hover:text-accent-soft transition-colors" />
-            <span className="text-sm flex-1">Cari judul, tag, kreator…</span>
-            <kbd className="hidden md:inline-flex items-center gap-0.5 text-[10px] bg-white/[0.05] border border-white/[0.08] px-1.5 py-0.5 rounded-md text-gray-500 font-mono">
-              <Command size={10} />K
-            </kbd>
-          </button>
-        </motion.div>
 
-        {/* ── 2. Hero spotlight ──────────────────────────────────────── */}
-        <motion.div initial="hidden" animate="show" custom={1} variants={fadeUp}>
-          <HeroSpotlight
-            items={hentaiPlayVideos}
-            loading={loading}
-            onPlay={playItem}
-            onBrowse={() => navigate("/hentaiplay")}
-          />
-        </motion.div>
+          <div className="lg:col-span-4 grid grid-cols-2 gap-3.5">
+            {/* Tile 1: Reels Vertical Swipe */}
+            <Link
+              to="/reels"
+              className="theme-dark col-span-2 sm:col-span-1 lg:col-span-2 group relative overflow-hidden rounded-3xl p-5 bg-gradient-to-br from-violet-600 via-indigo-600 to-purple-700 text-[#fff] shadow-accent flex flex-col justify-between min-h-[132px] transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98]"
+            >
+              <div className="flex items-center justify-between">
+                <span className="w-10 h-10 rounded-2xl bg-white/18 backdrop-blur-md flex items-center justify-center">
+                  <Flame size={20} className="fill-white/25" />
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-black/25 backdrop-blur-md">
+                  Mode Vertikal
+                </span>
+              </div>
+              <div className="mt-3">
+                <h2 className="font-display font-extrabold text-base sm:text-lg leading-tight">
+                  ApiCos Reels
+                </h2>
+                <p className="text-xs text-white/80 mt-0.5">
+                  Swipe video pendek acak tanpa batas &rarr;
+                </p>
+              </div>
+            </Link>
 
-        {/* ── 3. Akses cepat ─────────────────────────────────────────── */}
-        <section className="mt-8 sm:mt-10 mb-10 sm:mb-14">
-          <div className="flex items-end justify-between mb-4">
-            <div>
-              <h2 className="section-title text-[17px] sm:text-xl">Akses cepat</h2>
-              <p className="text-xs text-gray-500">Langsung ke platform favoritmu</p>
+            {/* Tile 2: Acak Konten */}
+            <button
+              type="button"
+              onClick={handleSurpriseMe}
+              className="media-card group p-4 rounded-3xl text-left flex flex-col justify-between min-h-[124px] cursor-pointer active:scale-[0.98]"
+            >
+              <span className="w-10 h-10 rounded-2xl bg-accent/14 text-accent-soft flex items-center justify-center group-hover:rotate-12 transition-transform">
+                <Shuffle size={18} />
+              </span>
+              <div className="mt-3">
+                <span className="block font-display font-bold text-sm text-white">
+                  Acak Konten
+                </span>
+                <span className="block text-[11px] text-gray-500 mt-0.5">
+                  Pilihkan tontonan/bacaan
+                </span>
+              </div>
+            </button>
+
+            {/* Tile 3: Favorit & Vault */}
+            <div className="flex flex-col gap-3.5">
+              <Link
+                to="/favorites"
+                className="media-card flex-1 px-4 py-3 rounded-2xl flex items-center justify-between gap-2 group"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-8 h-8 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center shrink-0">
+                    <Heart size={15} />
+                  </span>
+                  <div className="min-w-0">
+                    <span className="block text-xs font-bold text-white truncate">Favorit</span>
+                    <span className="block text-[10.5px] text-gray-500 truncate">
+                      {favorites?.length || 0} tersimpan
+                    </span>
+                  </div>
+                </div>
+                <ChevronRight size={15} className="text-gray-500 group-hover:text-accent-soft shrink-0" />
+              </Link>
+
+              <Link
+                to="/personal"
+                className="media-card flex-1 px-4 py-3 rounded-2xl flex items-center justify-between gap-2 group"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-8 h-8 rounded-xl bg-accent/14 text-accent-soft flex items-center justify-center shrink-0">
+                    {isUnlocked ? <Unlock size={15} /> : <Lock size={15} />}
+                  </span>
+                  <div className="min-w-0">
+                    <span className="block text-xs font-bold text-white truncate">Vault</span>
+                    <span className="block text-[10.5px] text-gray-500 truncate">
+                      {isUnlocked ? "Terbuka" : "Terkunci"}
+                    </span>
+                  </div>
+                </div>
+                <ChevronRight size={15} className="text-gray-500 group-hover:text-accent-soft shrink-0" />
+              </Link>
             </div>
           </div>
-          <div className="grid grid-cols-4 lg:grid-cols-8 gap-2.5 sm:gap-3">
-            {QUICK_LINKS.map((q, i) => {
-              const Icon = q.icon;
-              return (
-                <motion.div key={q.path} initial="hidden" animate="show" custom={i + 2} variants={fadeUp}>
-                  <Link
-                    to={q.path}
-                    className="group flex flex-col items-center sm:items-start gap-2 sm:gap-3 p-2.5 sm:p-4 rounded-2xl glass-card hover:-translate-y-0.5 active:scale-95 h-full"
+        </section>
+
+        {/* ── 2. Format Filter Tabs + Rounded Portal Cards ────────────── */}
+        <section className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-1 sm:pb-0">
+              {HOME_TABS.map((tab) => {
+                const Icon = tab.icon;
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`chip ${active ? "chip-active" : ""}`}
                   >
-                    <span
-                      className={`w-11 h-11 sm:w-10 sm:h-10 rounded-[14px] flex items-center justify-center text-white bg-gradient-to-br ${q.tint} shadow-soft transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6`}
-                    >
-                      <Icon size={19} />
-                    </span>
-                    <span className="min-w-0 text-center sm:text-left">
-                      <span className="block text-[11.5px] sm:text-sm font-semibold text-gray-200 group-hover:text-white truncate">
-                        {q.name}
-                      </span>
-                      <span className="hidden sm:block text-[11px] text-gray-500 truncate">{q.sub}</span>
-                    </span>
-                  </Link>
-                </motion.div>
+                    <Icon size={13} />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 sm:gap-3">
+            {visiblePortals.map((portal) => {
+              const Icon = portal.icon;
+              return (
+                <Link
+                  key={portal.path}
+                  to={portal.path}
+                  className="media-card group p-3.5 rounded-2xl flex flex-col justify-between gap-2.5 active:scale-[0.97]"
+                >
+                  <span
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center text-[#fff] bg-gradient-to-br ${portal.tint} shadow-soft group-hover:scale-105 transition-transform`}
+                  >
+                    <Icon size={18} />
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="text-xs sm:text-[13px] font-bold text-white truncate group-hover:text-accent-soft transition-colors">
+                      {portal.name}
+                    </h3>
+                    <p className="text-[10.5px] text-gray-500 truncate mt-0.5">{portal.sub}</p>
+                  </div>
+                </Link>
               );
             })}
           </div>
         </section>
-      </div>
 
-      {/* ── 4. Carousels ─────────────────────────────────────────────── */}
-      <div className="max-w-7xl mx-auto">
-        <MediaCarousel
-          title="Trending sekarang"
-          subtitle="Anime terbaru dari HentaiPlay"
-          icon={Flame}
-          viewAllLink="/hentaiplay"
-        >
-          {loading ? (
-            Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)
-          ) : hentaiPlayVideos.length > 0 ? (
-            hentaiPlayVideos.slice(0, 14).map((item) => (
-              <MediaCard
-                key={item.slug}
-                onClick={() => playItem(item)}
-                image={item.cover_url || item.thumbnail}
-                title={item.title}
-                badge={item.categories?.[0]}
-                duration={item.duration}
-                favItem={{
-                  id: item.id || item.slug,
-                  link: `/hentaiplay/video/${encodeURIComponent(item.slug)}`,
-                  title: item.title,
-                  cover_url: item.cover_url || item.thumbnail,
-                  type: "Hentai",
-                  source: "HentaiPlay",
-                }}
-              />
-            ))
-          ) : (
-            <EmptyRow
+        {/* ── 3. VIDEO CATALOG PREVIEW (Landscape 16:9 Cards) ─────────── */}
+        {showVideo && (
+          <section>
+            <SectionHeading
               icon={Film}
-              title="Belum ada data"
-              desc="Server HentaiPlay sedang disinkronkan. Coba lagi sebentar."
+              title="Video Trending (Landscape)"
+              subtitle="Episode anime & video pilihan resolusi HD"
               to="/hentaiplay"
-              cta="Buka HentaiPlay"
+              linkLabel="Katalog HentaiPlay"
             />
-          )}
-        </MediaCarousel>
-
-        <MediaCarousel
-          title="Animasi 3D pilihan"
-          subtitle="Render & video dari Porn3dx"
-          icon={Box}
-          viewAllLink="/porn3dx"
-        >
-          {loading ? (
-            Array.from({ length: 6 }).map((_, i) => (
-              <SkeletonCard key={i} w="w-48 sm:w-56" aspect="aspect-[4/3]" />
-            ))
-          ) : porn3dxItems.length > 0 ? (
-            porn3dxItems.slice(0, 14).map((item, i) => (
-              <MediaCard
-                key={item.id || i}
-                onClick={() => navigate(`/porn3dx/${encodeURIComponent(item.slug)}`)}
-                image={item.cover_url}
-                title={item.title}
-                badge={item.type === "video" ? "Video 3D" : "Render 3D"}
-                duration={item.duration}
-                widthClass="w-48 sm:w-56"
-                aspectClass="aspect-[4/3]"
-                favItem={{
-                  id: item.id || item.slug,
-                  link: `/porn3dx/${encodeURIComponent(item.slug)}`,
-                  title: item.title,
-                  cover_url: item.cover_url,
-                  type: "3D Porn",
-                  source: "Porn3dx",
-                }}
+            {loading ? (
+              <MediaSkeletonGrid variant="video" count={8} />
+            ) : hentaiPlayVideos.length > 0 ? (
+              <div className="video-grid">
+                {hentaiPlayVideos.slice(0, 8).map((item) => (
+                  <MediaCard
+                    key={item.slug}
+                    variant="video"
+                    to={`/hentaiplay/video/${encodeURIComponent(item.slug)}`}
+                    image={item.cover_url || item.thumbnail}
+                    title={item.title}
+                    badge={item.categories?.[0] || "HD"}
+                    duration={item.duration}
+                    metaLeft="HentaiPlay"
+                    metaRight="1080p"
+                    favItem={{
+                      id: item.id || item.slug,
+                      link: `/hentaiplay/video/${encodeURIComponent(item.slug)}`,
+                      title: item.title,
+                      cover_url: item.cover_url || item.thumbnail,
+                      type: "Hentai",
+                      source: "HentaiPlay",
+                    }}
+                  />
+                ))}
+              </div>
+            ) : (
+              <EmptySection
+                icon={Film}
+                title="Memuat Server Video"
+                desc="Buka katalog HentaiPlay atau Javtiful untuk menjelajahi ribuan video HD."
+                to="/javtiful"
+                cta="Buka Javtiful"
               />
-            ))
-          ) : (
-            <EmptyRow
-              icon={Video}
-              title="Animasi 3D"
-              desc="Kunjungi katalog Porn3dx atau Rule34 untuk ribuan video animasi 3D."
-              to="/porn3dx"
-              cta="Buka katalog 3D"
-            />
-          )}
-        </MediaCarousel>
-
-        <MediaCarousel
-          title="Manga & doujin populer"
-          subtitle="Update terbaru Doujin Desu"
-          icon={Book}
-          viewAllLink="/doujin"
-        >
-          {loading ? (
-            Array.from({ length: 7 }).map((_, i) => (
-              <SkeletonCard key={i} w="w-36 sm:w-44" aspect="aspect-[3/4]" />
-            ))
-          ) : doujinList.length > 0 ? (
-            doujinList.slice(0, 14).map((item) => (
-              <MediaCard
-                key={item.slug}
-                onClick={() => navigate(`/doujin/${encodeURIComponent(item.slug)}`)}
-                image={item.cover_url || item.thumbnail}
-                title={item.title}
-                badge={item.score ? `★ ${item.score}` : item.type}
-                widthClass="w-36 sm:w-44"
-                aspectClass="aspect-[3/4]"
-                favItem={{
-                  id: item.slug,
-                  link: `/doujin/${encodeURIComponent(item.slug)}`,
-                  title: item.title,
-                  cover_url: item.cover_url || item.thumbnail,
-                  type: "Doujin",
-                  source: "Doujin Desu",
-                }}
-              />
-            ))
-          ) : (
-            <EmptyRow
-              icon={Book}
-              title="Doujinshi & manga"
-              desc="Jelajahi koleksi Doujin Desu dan Nhentai secara langsung."
-              to="/doujin"
-              cta="Buka Doujin Desu"
-            />
-          )}
-        </MediaCarousel>
-
-        {isUnlocked && telegramPhotos.length > 0 && (
-          <MediaCarousel
-            title="Vault foto pribadi"
-            subtitle="Tersinkron dari Telegram"
-            icon={Camera}
-            viewAllLink="/personal-photo"
-          >
-            {telegramPhotos.map((photo) => (
-              <MediaCard
-                key={photo.id}
-                onClick={() => navigate("/personal-photo")}
-                image={photo.proxyUrl || photo.url}
-                title={photo.caption || "Foto tersimpan"}
-                widthClass="w-36 sm:w-44"
-                aspectClass="aspect-[3/4]"
-              />
-            ))}
-          </MediaCarousel>
+            )}
+          </section>
         )}
-      </div>
 
-      {/* ── 5. Koleksi pribadi ───────────────────────────────────────── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-8">
-        <div className="grid sm:grid-cols-2 gap-3">
-          <Link
-            to="/favorites"
-            className="group flex items-center gap-4 p-4 rounded-2xl glass-card hover:-translate-y-0.5"
-          >
-            <span className="w-11 h-11 rounded-xl bg-accent/10 text-accent-soft flex items-center justify-center shrink-0">
-              <Heart size={20} />
-            </span>
-            <span className="flex-1 min-w-0">
-              <span className="block text-sm font-semibold text-white">Favorit saya</span>
-              <span className="block text-xs text-gray-500 truncate">Semua yang kamu simpan, di satu tempat</span>
-            </span>
-            <ChevronRight size={18} className="text-gray-500 group-hover:text-accent-soft group-hover:translate-x-0.5 transition-all" />
-          </Link>
-          <Link
-            to="/personal"
-            className="group flex items-center gap-4 p-4 rounded-2xl glass-card hover:-translate-y-0.5"
-          >
-            <span className="w-11 h-11 rounded-xl bg-accent/10 text-accent-soft flex items-center justify-center shrink-0">
-              <Lock size={20} />
-            </span>
-            <span className="flex-1 min-w-0">
-              <span className="block text-sm font-semibold text-white">
-                {isUnlocked ? "Vault pribadi" : "Vault pribadi terkunci"}
-              </span>
-              <span className="block text-xs text-gray-500 truncate">
-                {isUnlocked ? "Video Drive & foto Telegram milikmu" : "Masukkan PIN untuk membuka koleksi pribadi"}
-              </span>
-            </span>
-            <ChevronRight size={18} className="text-gray-500 group-hover:text-accent-soft group-hover:translate-x-0.5 transition-all" />
-          </Link>
-        </div>
+        {/* ── 4. 3D ANIMATION PREVIEW (Landscape Cards) ───────────────── */}
+        {showVideo && (
+          <section>
+            <SectionHeading
+              icon={Box}
+              title="Animasi 3D Unggulan"
+              subtitle="Video & render 3D komunitas terbaru"
+              to="/porn3dx"
+              linkLabel="Katalog Porn3dx"
+            />
+            {loading ? (
+              <MediaSkeletonGrid variant="video" count={4} />
+            ) : porn3dxItems.length > 0 ? (
+              <div className="video-grid">
+                {porn3dxItems.slice(0, 8).map((item, i) => (
+                  <MediaCard
+                    key={item.id || item.slug || i}
+                    variant="video"
+                    to={`/porn3dx/${encodeURIComponent(item.slug)}`}
+                    image={item.cover_url}
+                    title={item.title}
+                    badge={item.type === "video" ? "3D Video" : "3D Render"}
+                    duration={item.duration}
+                    views={item.views}
+                    metaLeft="Porn3dx Studio"
+                    favItem={{
+                      id: item.id || item.slug,
+                      link: `/porn3dx/${encodeURIComponent(item.slug)}`,
+                      title: item.title,
+                      cover_url: item.cover_url,
+                      type: "3D Porn",
+                      source: "Porn3dx",
+                    }}
+                  />
+                ))}
+              </div>
+            ) : (
+              <EmptySection
+                icon={Box}
+                title="Studio Animasi 3D"
+                desc="Jelajahi ribuan animasi 3D di Porn3dx dan Rule34 Video."
+                to="/porn3dx"
+                cta="Buka Porn3dx"
+              />
+            )}
+          </section>
+        )}
+
+        {/* ── 5. MANGA & DOUJIN PREVIEW (Portrait 2:3 Cards) ──────────── */}
+        {showManga && (
+          <section>
+            <SectionHeading
+              icon={BookOpen}
+              title="Manga & Doujinshi (Portrait)"
+              subtitle="Update komik terbaru dari Doujin Desu"
+              to="/doujin"
+              linkLabel="Katalog Doujin"
+            />
+            {loading ? (
+              <MediaSkeletonGrid variant="manga" count={12} />
+            ) : doujinList.length > 0 ? (
+              <div className="manga-grid">
+                {doujinList.slice(0, 12).map((item) => (
+                  <MediaCard
+                    key={item.slug}
+                    variant="manga"
+                    to={`/doujin/${encodeURIComponent(item.slug)}`}
+                    image={item.cover_url || item.thumbnail}
+                    title={item.title}
+                    badge={item.type || "Doujin"}
+                    score={item.score}
+                    metaLeft={item.status || "Doujin Desu"}
+                    favItem={{
+                      id: item.slug,
+                      link: `/doujin/${encodeURIComponent(item.slug)}`,
+                      title: item.title,
+                      cover_url: item.cover_url || item.thumbnail,
+                      type: "Doujin",
+                      source: "Doujin Desu",
+                    }}
+                  />
+                ))}
+              </div>
+            ) : (
+              <EmptySection
+                icon={Book}
+                title="Pustaka Manga & Doujin"
+                desc="Baca koleksi manga & manhwa lengkap di Doujin Desu atau Nhentai."
+                to="/doujin"
+                cta="Buka Doujin Desu"
+              />
+            )}
+          </section>
+        )}
+
+        {/* ── 6. PHOTO & COSPLAY SHOWCASE (Responsive Masonry Grid!) ──── */}
+        {showPhoto && (
+          <section>
+            <SectionHeading
+              icon={Camera}
+              title="Galeri Foto & Cosplay (Masonry)"
+              subtitle="Tata letak masonry fleksibel sesuai rasio foto asli"
+              to="/cosplay"
+              linkLabel="Katalog Cosplay"
+            />
+            {loading ? (
+              <MediaSkeletonGrid variant="masonry" count={10} />
+            ) : masonryFeed.length > 0 ? (
+              <div className="masonry-grid">
+                {masonryFeed.map((item) => (
+                  <MediaCard
+                    key={item.key}
+                    variant="photo"
+                    masonry={true}
+                    to={item.to}
+                    image={item.image}
+                    title={item.title}
+                    badge={item.badge}
+                    views={item.views}
+                    metaLeft={item.metaLeft}
+                    favItem={item.favItem}
+                  />
+                ))}
+              </div>
+            ) : (
+              <EmptySection
+                icon={Camera}
+                title="Galeri Cosplay & Booru"
+                desc="Lihat koleksi foto HD di Cosplay Tele, Fapello, Coomer, dan Realbooru."
+                to="/cosplay"
+                cta="Jelajahi Galeri"
+              />
+            )}
+          </section>
+        )}
       </div>
     </div>
   );

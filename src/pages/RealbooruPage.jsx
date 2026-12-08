@@ -36,64 +36,67 @@ const HOT_TAGS = [
   { label: "Video 🎬", tags: "video" },
 ];
 
-// ── Post Card Component ───────────────────────────────────────────────────
+// ── Post Card Component (Flexible Aspect Ratio Masonry) ───────────────────
 function RealbooruCard({ post, onClick }) {
   const [imgError, setImgError] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const proxyThumb = getRealbooruMediaProxyUrl(post.thumbnail);
 
   return (
-    <div
+    <article
       onClick={() => onClick(post)}
-      className="group relative rounded-xl overflow-hidden cursor-pointer bg-neutral-900 border border-white/5 hover:border-red-500/30 transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:shadow-red-500/10 aspect-square"
+      className="masonry-item media-card group relative overflow-hidden cursor-pointer flex flex-col"
     >
-      {!imgError ? (
-        <img
-          src={proxyThumb}
-          alt={post.tags_str?.substring(0, 50)}
-          loading="lazy"
-          onError={() => setImgError(true)}
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+      <div className={`relative w-full overflow-hidden bg-surface-200 ${!loaded ? "min-h-[180px]" : ""}`}>
+        {!loaded && !imgError && <div className="absolute inset-0 skeleton" />}
+        {!imgError ? (
+          <img
+            src={proxyThumb}
+            alt={post.tags_str?.substring(0, 50) || `Post ${post.id}`}
+            loading="lazy"
+            decoding="async"
+            onLoad={() => setLoaded(true)}
+            onError={() => setImgError(true)}
+            className={`w-full h-auto block object-cover transition-all duration-500 md:group-hover:scale-[1.04] ${
+              loaded ? "opacity-100" : "opacity-0"
+            }`}
+          />
+        ) : (
+          <div className="w-full h-44 flex items-center justify-center bg-surface-200">
+            <ImageIcon size={28} className="text-gray-500" />
+          </div>
+        )}
+
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[rgb(0_0_0/0.72)] to-transparent" />
+
+        {post.isVideo && (
+          <div className="absolute top-2.5 left-2.5 bg-violet-600/90 text-[#fff] text-[10px] font-bold px-2 py-0.5 rounded-lg flex items-center gap-1 backdrop-blur-md">
+            <Play size={9} fill="currentColor" />
+            VIDEO
+          </div>
+        )}
+
+        <FavoriteButton
+          item={{
+            id: `realbooru-${post.id}`,
+            link: `/realbooru?id=${post.id}`,
+            title: `Realbooru #${post.id}`,
+            cover_url: post.previewUrl || post.sampleUrl,
+            type: post.isVideo ? "Video" : "Foto",
+            source: "Realbooru",
+          }}
+          variant="card"
+          className="absolute top-2.5 right-2.5 z-20"
         />
-      ) : (
-        <div className="w-full h-full flex items-center justify-center bg-neutral-800">
-          <ImageIcon size={32} className="text-neutral-600" />
-        </div>
-      )}
-
-      {/* Video badge */}
-      {post.isVideo && (
-        <div className="absolute top-2 left-2 bg-red-600/90 text-white text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 backdrop-blur-sm">
-          <Play size={9} fill="white" />
-          VIDEO
-        </div>
-      )}
-
-      {/* Hover overlay */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-        <div className="absolute bottom-0 left-0 right-0 p-2">
-          <p className="text-white text-[10px] line-clamp-2 leading-tight">
-            {post.tags?.slice(0, 4).join(", ")}
-          </p>
-        </div>
       </div>
 
-      {/* Post ID & Favorite Button */}
-      <div className="absolute top-2 right-2 bg-black/60 text-white/60 text-[9px] px-1.5 py-0.5 rounded backdrop-blur-sm">
-        #{post.id}
+      <div className="p-2.5 sm:p-3 bg-surface-50 flex items-center justify-between gap-2">
+        <p className="text-gray-300 text-[11px] font-medium truncate flex-1">
+          {post.tags?.slice(0, 3).join(" • ") || `Post #${post.id}`}
+        </p>
+        <span className="text-[10px] font-mono text-gray-500 shrink-0">#{post.id}</span>
       </div>
-      <FavoriteButton
-        item={{
-          id: `realbooru-${post.id}`,
-          link: `/realbooru?id=${post.id}`,
-          title: `Realbooru #${post.id}`,
-          cover_url: post.previewUrl || post.sampleUrl,
-          type: post.isVideo ? "Video" : "Foto",
-          source: "Realbooru",
-        }}
-        variant="card"
-        className="absolute bottom-2 right-2"
-      />
-    </div>
+    </article>
   );
 }
 
@@ -583,21 +586,31 @@ export default function RealbooruPage({ onOpenSidebar }) {
           </div>
         )}
 
-        {/* Grid */}
+        {/* Masonry Grid */}
         {loading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2 sm:gap-3">
-            {Array.from({ length: 24 }).map((_, i) => (
-              <div key={i} className="aspect-square rounded-xl bg-white/[0.04] animate-pulse" />
+          <div className="masonry-grid">
+            {Array.from({ length: 16 }).map((_, i) => (
+              <div
+                key={i}
+                className="masonry-item rounded-2xl bg-surface-50 border border-white/[0.06] p-2.5 space-y-2"
+              >
+                <div
+                  className={`skeleton w-full rounded-xl ${
+                    ["h-48", "h-64", "h-56", "h-72"][i % 4]
+                  }`}
+                />
+                <div className="skeleton h-3 w-2/3 rounded" />
+              </div>
             ))}
           </div>
         ) : posts.length === 0 ? (
-          <div className="text-center py-20">
-            <ImageIcon size={48} className="mx-auto mb-4 text-gray-700" />
-            <p className="text-gray-500 font-semibold">Tidak ada postingan ditemukan</p>
-            <p className="text-gray-600 text-sm mt-1">Coba dengan tagar lain</p>
+          <div className="text-center py-20 media-card rounded-3xl max-w-md mx-auto">
+            <ImageIcon size={40} className="mx-auto mb-3 text-gray-500" />
+            <p className="text-white font-semibold text-sm">Tidak ada postingan ditemukan</p>
+            <p className="text-gray-400 text-xs mt-1">Coba dengan tagar lain</p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2 sm:gap-3">
+          <div className="masonry-grid">
             {posts.map((post, idx) => (
               <RealbooruCard
                 key={`${post.id}-${idx}`}

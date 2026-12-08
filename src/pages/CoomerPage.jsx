@@ -330,24 +330,10 @@ export default function CoomerPage({ onOpenSidebar }) {
                   {creatorsData.creators.map((c) => (
                     <motion.div
                       key={`${c.service}-${c.id}`}
-                      initial={{ opacity: 0, scale: 0.95 }}
+                      initial={{ opacity: 0, scale: 0.96 }}
                       animate={{ opacity: 1, scale: 1 }}
-                      whileHover={{ y: -4 }}
                       onClick={() => navigate(`/coomer/${encodeURIComponent(c.service)}/${encodeURIComponent(c.id)}`)}
-                      className="group relative rounded-2xl p-4 flex flex-col items-center text-center cursor-pointer transition-all duration-300"
-                      style={{
-                        background: 'rgb(var(--bg-1) / 0.85)',
-                        backdropFilter: 'blur(16px)',
-                        border: '1px solid rgba(255, 255, 255, 0.06)',
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.borderColor = 'rgba(139, 92, 246, 0.35)';
-                        e.currentTarget.style.boxShadow = '0 16px 40px rgba(0, 0, 0, 0.6), 0 0 25px rgba(139, 92, 246, 0.12)';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.06)';
-                        e.currentTarget.style.boxShadow = 'none';
-                      }}
+                      className="media-card group relative rounded-2xl p-4 flex flex-col items-center text-center cursor-pointer"
                     >
                       <FavoriteButton
                         item={{
@@ -441,32 +427,16 @@ export default function CoomerPage({ onOpenSidebar }) {
               </div>
             </div>
           ) : (
-            /* Recent Posts Feed View */
+            /* Recent Posts Feed View (Responsive Masonry Grid) */
             <div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              <div className="masonry-grid">
                 {postsData.posts.map((post) => (
-                  <motion.div
+                  <article
                     key={post.id}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
                     onClick={() => navigate(`/coomer/${encodeURIComponent(post.service)}/${encodeURIComponent(post.user)}`)}
-                    className="rounded-2xl overflow-hidden cursor-pointer group transition-all duration-300 flex flex-col"
-                    style={{
-                      background: 'rgb(var(--bg-1) / 0.85)',
-                      backdropFilter: 'blur(16px)',
-                      border: '1px solid rgba(255, 255, 255, 0.06)',
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.borderColor = 'rgba(139, 92, 246, 0.35)';
-                      e.currentTarget.style.boxShadow = '0 16px 40px rgba(0, 0, 0, 0.6), 0 0 25px rgba(139, 92, 246, 0.12)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.06)';
-                      e.currentTarget.style.boxShadow = 'none';
-                    }}
+                    className="masonry-item media-card overflow-hidden cursor-pointer group flex flex-col"
                   >
-                    {/* Thumbnail / Media Preview */}
-                    <div className="aspect-video bg-neutral-900 relative overflow-hidden">
+                    <div className="bg-surface-200 relative overflow-hidden">
                       <FavoriteButton
                         item={{
                           id: `coomer-post-${post.id}`,
@@ -477,57 +447,43 @@ export default function CoomerPage({ onOpenSidebar }) {
                           source: `Coomer (${post.service})`,
                         }}
                         variant="card"
-                        className="absolute top-2.5 left-2.5"
+                        className="absolute top-2.5 right-2.5 z-20"
                       />
                       {post.thumbnail ? (
                         <img
                           src={post.thumbnail}
                           alt={post.title || post.user}
                           loading="lazy"
-                          className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500"
+                          decoding="async"
+                          className="w-full h-auto block object-cover md:group-hover:scale-[1.04] transition-transform duration-500"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center text-gray-700">
-                          {post.has_video ? <Video size={32} /> : <ImageIcon size={32} />}
+                        <div className="w-full h-40 flex items-center justify-center text-gray-500">
+                          {post.has_video ? <Video size={30} /> : <ImageIcon size={30} />}
                         </div>
                       )}
-                      {/* Media Type Badge */}
-                      <div
-                        className="absolute top-2.5 right-2.5 flex items-center gap-1 px-2 py-0.5 rounded-lg text-[9px] text-white font-medium"
-                        style={{
-                          background: 'rgba(0, 0, 0, 0.65)',
-                          backdropFilter: 'blur(8px)',
-                          border: '1px solid rgba(255, 255, 255, 0.1)',
-                        }}
-                      >
-                        {post.has_video && <Video size={11} className="text-neon-red" />}
-                        {post.media_count > 0 && <span>{post.media_count}</span>}
+                      <div className="absolute top-2.5 left-2.5 flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] text-[#fff] font-bold bg-[rgb(0_0_0/0.65)] backdrop-blur-md border border-[rgb(255_255_255/0.14)]">
+                        {post.has_video && <Video size={11} className="text-violet-300" />}
+                        <span>{post.media_count > 0 ? `${post.media_count} Media` : post.service}</span>
                       </div>
                     </div>
 
-                    {/* Info */}
-                    <div className="p-3.5 flex-1 flex flex-col justify-between">
+                    <div className="p-3.5 flex-1 flex flex-col justify-between bg-surface-50">
                       <div>
-                        <div className="flex items-center gap-2 mb-1.5">
-                          <span
-                            className="text-[9px] font-bold uppercase px-2 py-0.5 rounded-full text-gray-300"
-                            style={{
-                              background: 'rgba(255, 255, 255, 0.05)',
-                              border: '1px solid rgba(255, 255, 255, 0.08)',
-                            }}
-                          >
+                        <div className="flex items-center gap-1.5 mb-1">
+                          <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-white/[0.05] text-gray-400">
                             {post.service}
                           </span>
-                          <span className="text-xs font-bold text-neon-red line-clamp-1">
+                          <span className="text-xs font-bold text-accent-soft truncate">
                             @{post.user}
                           </span>
                         </div>
-                        <p className="text-xs text-gray-200 line-clamp-2 leading-relaxed">
+                        <p className="text-xs sm:text-[13px] font-medium text-gray-200 line-clamp-2 leading-snug">
                           {post.title || post.content?.replace(/<[^>]*>/g, "") || "Postingan media"}
                         </p>
                       </div>
                       {post.published && (
-                        <p className="text-[10px] text-gray-500 mt-3 font-mono">
+                        <p className="text-[10.5px] text-gray-500 mt-2.5 pt-2 border-t border-white/[0.05] font-mono">
                           {new Date(post.published).toLocaleDateString("id-ID", {
                             day: "numeric",
                             month: "short",
@@ -536,7 +492,7 @@ export default function CoomerPage({ onOpenSidebar }) {
                         </p>
                       )}
                     </div>
-                  </motion.div>
+                  </article>
                 ))}
               </div>
 

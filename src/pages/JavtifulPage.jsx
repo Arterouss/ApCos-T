@@ -1,23 +1,23 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
 import {
   Film,
   Search,
   X,
-  Play,
   Flame,
   Clock,
   TrendingUp,
   Heart as HeartIcon,
-  ChevronLeft,
-  ChevronRight,
-  Loader2,
   AlertCircle,
-  Sparkles,
+  Clapperboard,
 } from "lucide-react";
 import { getJavtifulList } from "../services/javtifulService";
-import FavoriteButton from "../components/FavoriteButton";
+import MediaCard from "../components/ui/MediaCard";
+import {
+  CatalogHeader,
+  MediaSkeletonGrid,
+  CatalogPagination,
+} from "../components/ui/CatalogKit";
 import { filterBlockedItems } from "../utils/contentFilter";
 import {
   usePersistentState,
@@ -41,97 +41,6 @@ const CATEGORY_CHIPS = [
   { id: "censored", label: "Censored" },
 ];
 
-function JavtifulCard({ item, onClick }) {
-  const [hovered, setHovered] = useState(false);
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      onClick={() => onClick(item)}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      className="group relative rounded-2xl overflow-hidden bg-neutral-900/90 border border-white/10 hover:border-amber-500/50 cursor-pointer transition-all duration-300 hover:-translate-y-1 shadow-lg flex flex-col justify-between"
-    >
-      <div className="relative aspect-video overflow-hidden bg-black">
-        {hovered && item.preview_url ? (
-          <video
-            src={item.preview_url}
-            autoPlay
-            muted
-            loop
-            playsInline
-            className="w-full h-full object-cover"
-          />
-        ) : item.cover_url ? (
-          <img
-            src={item.cover_url}
-            alt={item.title}
-            loading="lazy"
-            decoding="async"
-            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center text-gray-700">
-            <Film size={28} />
-          </div>
-        )}
-
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/25 pointer-events-none" />
-
-        {/* Type + Quality Badge */}
-        <div className="absolute top-2 left-2 flex items-center gap-1.5 z-10">
-          <span className="px-2 py-0.5 rounded-md bg-amber-500 text-black font-black text-[9px] uppercase tracking-wider shadow">
-            {item.quality || "HD"}
-          </span>
-          {item.type && (
-            <span className="px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-md text-gray-200 font-semibold text-[9px] border border-white/10">
-              {item.type}
-            </span>
-          )}
-        </div>
-
-        {/* Favorite Button */}
-        <div className="absolute top-2 right-2 z-20" onClick={(e) => e.stopPropagation()}>
-          <FavoriteButton
-            item={{
-              id: `javtiful_${item.id}`,
-              title: item.title,
-              cover_url: item.cover_url,
-              link: `/javtiful/${encodeURIComponent(item.slug)}`,
-              type: "JAV Streaming",
-              source: "Javtiful",
-            }}
-          />
-        </div>
-
-        {/* Duration Pill */}
-        {item.duration && (
-          <span className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/80 text-[10px] font-mono text-white z-10">
-            {item.duration}
-          </span>
-        )}
-
-        {/* Play indicator on hover */}
-        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-          <div className="w-11 h-11 rounded-full bg-amber-500/90 flex items-center justify-center shadow-xl">
-            <Play size={18} className="text-black fill-black ml-0.5" />
-          </div>
-        </div>
-      </div>
-
-      <div className="p-3 space-y-1">
-        <h3 className="text-xs sm:text-sm font-semibold text-gray-100 line-clamp-2 group-hover:text-amber-400 transition-colors leading-snug">
-          {item.title}
-        </h3>
-        {item.meta && (
-          <p className="text-[10px] text-gray-500 font-mono truncate">{item.meta}</p>
-        )}
-      </div>
-    </motion.div>
-  );
-}
-
 export default function JavtifulPage() {
   const navigate = useNavigate();
   const [page, setPage] = usePersistentState("javtiful_page", 1);
@@ -150,32 +59,35 @@ export default function JavtifulPage() {
 
   useScrollRestoration("javtiful", !loading);
 
-  const fetchData = useCallback(async (forceRefresh = false) => {
-    const key = `javtiful:${page}:${sort}:${category}:${search}`;
-    if (!forceRefresh) {
-      const hit = getCachedFeed(key);
-      if (hit) {
-        setVideos(hit.videos);
-        setHasMore(hit.hasMore);
-        setLoading(false);
-        return;
+  const fetchData = useCallback(
+    async (forceRefresh = false) => {
+      const key = `javtiful:${page}:${sort}:${category}:${search}`;
+      if (!forceRefresh) {
+        const hit = getCachedFeed(key);
+        if (hit) {
+          setVideos(hit.videos);
+          setHasMore(hit.hasMore);
+          setLoading(false);
+          return;
+        }
       }
-    }
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await getJavtifulList({ page, search, sort, category });
-      const cleanList = filterBlockedItems(res.videos || []);
-      const more = Boolean(res.hasMore);
-      setVideos(cleanList);
-      setHasMore(more);
-      setCachedFeed(key, { videos: cleanList, hasMore: more });
-    } catch (err) {
-      setError(err.response?.data?.error || err.message || "Gagal memuat katalog Javtiful.");
-    } finally {
-      setLoading(false);
-    }
-  }, [page, search, sort, category]);
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await getJavtifulList({ page, search, sort, category });
+        const cleanList = filterBlockedItems(res.videos || []);
+        const more = Boolean(res.hasMore);
+        setVideos(cleanList);
+        setHasMore(more);
+        setCachedFeed(key, { videos: cleanList, hasMore: more });
+      } catch (err) {
+        setError(err.response?.data?.error || err.message || "Gagal memuat katalog Javtiful.");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [page, search, sort, category]
+  );
 
   useEffect(() => {
     fetchData();
@@ -189,59 +101,58 @@ export default function JavtifulPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const handlePageChange = (nextPage) => {
+    if (nextPage < 1 || nextPage === page || loading) return;
+    resetScrollFor("javtiful");
+    setPage(nextPage);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   return (
-    <div className="min-h-screen text-white pb-24 pt-6 md:pt-10 px-3.5 sm:px-6 md:px-8">
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header Hero */}
-        <div className="glass-card p-5 sm:p-8 rounded-3xl border border-white/10 shadow-2xl relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
-
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
-            <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold uppercase tracking-wider mb-2">
-                <Sparkles size={12} /> JAV HD Streaming (Sub / Judul ID)
-              </div>
-              <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-white font-display">
-                Javtiful <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400">Cinema</span>
-              </h1>
-              <p className="text-gray-400 text-xs sm:text-sm mt-1">
-                Streaming JAV HD cepat langsung di pemutar bawaan dengan judul bahasa Indonesia.
-              </p>
-            </div>
-
-            <form onSubmit={handleSearchSubmit} className="w-full md:w-80">
-              <div className="relative">
-                <Search
-                  size={16}
-                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
-                />
-                <input
-                  type="text"
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Cari kode JAV, aktris, atau kata kunci..."
-                  className="w-full bg-black/50 border border-white/10 focus:border-amber-500/50 text-white text-xs sm:text-sm pl-10 pr-9 py-2.5 rounded-full placeholder-gray-500 focus:outline-none transition-all"
-                />
-                {searchInput && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchInput("");
-                      setSearch("");
-                      setPage(1);
-                    }}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white cursor-pointer"
-                  >
-                    <X size={14} />
-                  </button>
-                )}
-              </div>
+    <div className="min-h-screen text-white pb-24 pt-5 md:pt-7 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto">
+        <CatalogHeader
+          badge="JAV HD Streaming"
+          icon={Clapperboard}
+          title="Javtiful Cinema"
+          subtitle={
+            search
+              ? `Menampilkan hasil pencarian untuk "${search}"`
+              : "Streaming JAV HD cepat langsung di pemutar bawaan dengan pratinjau video instan."
+          }
+          searchSlot={
+            <form onSubmit={handleSearchSubmit} className="relative">
+              <Search
+                size={16}
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none"
+              />
+              <input
+                type="text"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Cari kode JAV, aktris, tag..."
+                className="glass-input w-full py-2.5 pl-10 pr-9 text-xs sm:text-sm text-white placeholder-gray-500"
+              />
+              {searchInput && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetScrollFor("javtiful");
+                    setSearchInput("");
+                    setSearch("");
+                    setPage(1);
+                  }}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white cursor-pointer"
+                  aria-label="Hapus pencarian"
+                >
+                  <X size={15} />
+                </button>
+              )}
             </form>
-          </div>
-
-          {/* Sort & Category Filters */}
+          }
+        >
           {!search && (
-            <div className="relative z-10 mt-6 pt-5 border-t border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-1 sm:pb-0">
                 {SORT_OPTIONS.map((opt) => {
                   const Icon = opt.icon;
@@ -251,15 +162,12 @@ export default function JavtifulPage() {
                       key={opt.id}
                       type="button"
                       onClick={() => {
+                        resetScrollFor("javtiful");
                         setCategory("");
                         setSort(opt.id);
                         setPage(1);
                       }}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer ${
-                        active
-                          ? "bg-amber-500 text-black shadow-lg shadow-amber-500/25"
-                          : "bg-white/5 text-gray-300 hover:text-white hover:bg-white/10"
-                      }`}
+                      className={`chip ${active ? "chip-active" : ""}`}
                     >
                       <Icon size={12} />
                       <span>{opt.label}</span>
@@ -270,20 +178,17 @@ export default function JavtifulPage() {
 
               <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
                 {CATEGORY_CHIPS.map((chip) => {
-                  const active = category === chip.id && chip.id !== "";
+                  const active = category === chip.id;
                   return (
                     <button
                       key={chip.label}
                       type="button"
                       onClick={() => {
+                        resetScrollFor("javtiful");
                         setCategory(chip.id);
                         setPage(1);
                       }}
-                      className={`px-2.5 py-1.5 rounded-xl text-[11px] font-semibold whitespace-nowrap transition-all cursor-pointer border ${
-                        active
-                          ? "bg-rose-600/20 text-rose-300 border-rose-500/40"
-                          : "bg-white/[0.03] text-gray-400 border-white/10 hover:text-white"
-                      }`}
+                      className={`chip ${active ? "chip-active" : ""}`}
                     >
                       {chip.label}
                     </button>
@@ -292,79 +197,62 @@ export default function JavtifulPage() {
               </div>
             </div>
           )}
-        </div>
+        </CatalogHeader>
 
-        {/* Content */}
         {loading ? (
-          <div className="py-32 flex flex-col items-center justify-center gap-3">
-            <Loader2 size={36} className="text-amber-400 animate-spin" />
-            <p className="text-xs text-gray-400 font-mono tracking-wider uppercase">
-              Memuat Video Javtiful...
-            </p>
-          </div>
+          <MediaSkeletonGrid variant="video" count={12} />
         ) : error ? (
-          <div className="py-20 text-center glass-card p-8 rounded-3xl max-w-md mx-auto border border-rose-500/20 space-y-3">
+          <div className="py-16 text-center media-card p-8 rounded-3xl max-w-md mx-auto space-y-3">
             <AlertCircle size={36} className="text-rose-400 mx-auto" />
             <h3 className="font-bold text-white">Gagal Memuat</h3>
             <p className="text-xs text-gray-400">{error}</p>
-            <button
-              onClick={fetchData}
-              className="px-5 py-2 rounded-xl bg-amber-500 text-black font-bold text-xs cursor-pointer"
-            >
+            <button type="button" onClick={() => fetchData(true)} className="btn-primary text-xs">
               Coba Lagi
             </button>
           </div>
         ) : videos.length === 0 ? (
-          <div className="py-24 text-center glass-card rounded-3xl p-8 max-w-md mx-auto">
-            <Film size={36} className="text-gray-600 mx-auto mb-3" />
+          <div className="py-20 text-center media-card rounded-3xl p-8 max-w-md mx-auto">
+            <Film size={36} className="text-gray-500 mx-auto mb-3" />
             <p className="text-sm font-bold text-white">Video Tidak Ditemukan</p>
             <p className="text-xs text-gray-400 mt-1">
               Coba ubah kata kunci pencarian atau pilih kategori lain.
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-5">
+          <div className="video-grid">
             {videos.map((v) => (
-              <JavtifulCard
+              <MediaCard
                 key={v.id}
-                item={v}
-                onClick={(item) => navigate(`/javtiful/${encodeURIComponent(item.slug)}`)}
+                variant="video"
+                onClick={() => navigate(`/javtiful/${encodeURIComponent(v.slug)}`)}
+                image={v.cover_url}
+                previewUrl={v.preview_url}
+                title={v.title}
+                badge={v.quality || "HD"}
+                secondaryBadge={v.type}
+                duration={v.duration}
+                metaLeft={v.meta || "Javtiful"}
+                metaRight="JAV HD"
+                favItem={{
+                  id: `javtiful_${v.id}`,
+                  title: v.title,
+                  cover_url: v.cover_url,
+                  link: `/javtiful/${encodeURIComponent(v.slug)}`,
+                  type: "JAV Streaming",
+                  source: "Javtiful",
+                }}
               />
             ))}
           </div>
         )}
 
-        {/* Pagination */}
         {!loading && videos.length > 0 && (
-          <div className="flex items-center justify-center gap-3 pt-4">
-            <button
-              type="button"
-              onClick={() => {
-                resetScrollFor("javtiful");
-                setPage((p) => Math.max(1, p - 1));
-                window.scrollTo({ top: 0, behavior: "smooth" });
-              }}
-              disabled={page <= 1}
-              className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 disabled:opacity-30 border border-white/10 text-xs font-semibold flex items-center gap-1 cursor-pointer"
-            >
-              <ChevronLeft size={15} /> Prev
-            </button>
-            <span className="px-4 py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 font-mono text-xs font-bold">
-              Halaman {page}
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                resetScrollFor("javtiful");
-                setPage((p) => p + 1);
-                window.scrollTo({ top: 0, behavior: "smooth" });
-              }}
-              disabled={!hasMore}
-              className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 disabled:opacity-30 border border-white/10 text-xs font-semibold flex items-center gap-1 cursor-pointer"
-            >
-              Next <ChevronRight size={15} />
-            </button>
-          </div>
+          <CatalogPagination
+            page={page}
+            hasMore={hasMore}
+            loading={loading}
+            onPageChange={handlePageChange}
+          />
         )}
       </div>
     </div>
