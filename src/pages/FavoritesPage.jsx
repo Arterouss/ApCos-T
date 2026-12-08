@@ -203,7 +203,7 @@ export default function FavoritesPage({ onOpenSidebar }) {
   }, [favorites, activeCategory, searchQuery]);
 
   return (
-    <div className="min-h-screen text-white pt-6 md:pt-10 px-4 sm:px-6 md:px-8 pb-24 relative overflow-hidden bg-[#07070c]">
+    <div className="min-h-screen text-white pt-6 md:pt-10 px-4 sm:px-6 md:px-8 pb-24 relative overflow-hidden bg-surface">
       {/* ── Background Aurora Glow ───────────────────────────────────── */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute top-[-10%] left-[-10%] w-[55vw] h-[55vw] rounded-full bg-rose-600/[0.06] blur-[160px]" />
@@ -396,15 +396,15 @@ export default function FavoritesPage({ onOpenSidebar }) {
           <div
             className="flex flex-col items-center justify-center py-28 rounded-3xl max-w-md mx-auto text-center p-8"
             style={{
-              background: "rgba(14, 16, 26, 0.5)",
+              background: "rgb(var(--bg-1) / 0.85)",
               border: "1px solid rgba(255, 255, 255, 0.06)",
             }}
           >
             <div
               className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4"
               style={{
-                background: "rgba(255, 45, 85, 0.1)",
-                border: "1px solid rgba(255, 45, 85, 0.25)",
+                background: "rgba(139, 92, 246, 0.1)",
+                border: "1px solid rgba(139, 92, 246, 0.25)",
               }}
             >
               <Heart size={32} className="text-neon-red opacity-60" />
@@ -418,8 +418,8 @@ export default function FavoritesPage({ onOpenSidebar }) {
                 to="/"
                 className="px-5 py-2.5 rounded-xl text-xs font-bold text-white transition-all cursor-pointer flex items-center gap-2"
                 style={{
-                  background: "linear-gradient(135deg, #ff2d55, #ff6b35)",
-                  boxShadow: "0 4px 20px rgba(255, 45, 85, 0.4)",
+                  background: "linear-gradient(135deg, #8b5cf6, #6366f1)",
+                  boxShadow: "0 4px 20px rgba(139, 92, 246, 0.4)",
                 }}
               >
                 <span>Jelajahi Beranda</span>
@@ -494,7 +494,7 @@ export default function FavoritesPage({ onOpenSidebar }) {
                         )}
                       </div>
 
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#07070c] via-black/30 to-transparent opacity-85 group-hover:opacity-60 transition-opacity" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[rgb(0_0_0/0.8)] via-black/30 to-transparent opacity-85 group-hover:opacity-60 transition-opacity" />
                     </CardWrapper>
 
                     {/* Action Buttons: Download & Delete */}
@@ -586,7 +586,7 @@ export default function FavoritesPage({ onOpenSidebar }) {
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="w-full max-w-md rounded-3xl p-6 bg-[#0d0f18] border border-white/10 shadow-2xl space-y-4"
+              className="w-full max-w-md rounded-3xl p-6 bg-surface-50 border border-white/10 shadow-2xl space-y-4"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between">

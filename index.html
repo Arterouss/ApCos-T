@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="id">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/favicon.png" />
@@ -8,7 +8,22 @@
     <link rel="manifest" href="/manifest.json" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
     <meta name="referrer" content="no-referrer" />
-    <meta name="theme-color" content="#07070b" />
+    <meta name="theme-color" content="#0a0a0f" />
+    <script>
+      // Terapkan tema sebelum render pertama agar tidak berkedip
+      (function () {
+        try {
+          var t = localStorage.getItem("apicos_theme");
+          var root = document.documentElement;
+          if (t === "light") {
+            root.classList.add("light");
+            document.querySelector('meta[name="theme-color"]').setAttribute("content", "#f6f6fa");
+          } else {
+            root.classList.add("dark");
+          }
+        } catch (e) {}
+      })();
+    </script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />

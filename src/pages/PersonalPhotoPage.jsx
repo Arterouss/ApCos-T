@@ -206,7 +206,7 @@ function PersonalPhotoVault() {
   const isTokenNotSet = error && (error.includes("TOKEN_NOT_SET") || error.includes("Token"));
 
   return (
-    <div className="min-h-screen text-white pt-6 md:pt-10 px-4 sm:px-6 md:px-8 pb-24 relative overflow-hidden bg-[#07070c]">
+    <div className="min-h-screen text-white pt-6 md:pt-10 px-4 sm:px-6 md:px-8 pb-24 relative overflow-hidden bg-surface">
       {/* ── Background Aurora Glow ───────────────────────────────────── */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute top-[-10%] left-[-10%] w-[55vw] h-[55vw] rounded-full bg-blue-600/[0.06] blur-[160px]" />
@@ -487,7 +487,7 @@ function PersonalPhotoVault() {
           <div
             className="rounded-3xl p-8 max-w-xl mx-auto my-12 text-center"
             style={{
-              background: "rgba(14, 16, 26, 0.7)",
+              background: "rgb(var(--bg-1) / 0.85)",
               backdropFilter: "blur(16px)",
               border: "1px solid rgba(0, 229, 255, 0.25)",
               boxShadow: "0 20px 60px rgba(0, 0, 0, 0.6)",
@@ -537,7 +537,7 @@ function PersonalPhotoVault() {
           <div
             className="py-24 text-center rounded-3xl p-8 max-w-md mx-auto flex flex-col items-center gap-4"
             style={{
-              background: "rgba(14, 16, 26, 0.5)",
+              background: "rgb(var(--bg-1) / 0.85)",
               border: "1px solid rgba(255, 255, 255, 0.06)",
             }}
           >
@@ -589,7 +589,7 @@ function PersonalPhotoVault() {
                 transition={{ delay: Math.min(i * 0.03, 0.3) }}
                 className="relative group break-inside-avoid rounded-2xl overflow-hidden cursor-pointer transition-all duration-300"
                 style={{
-                  background: "rgba(14, 16, 26, 0.6)",
+                  background: "rgb(var(--bg-1) / 0.85)",
                   border: "1px solid rgba(255, 255, 255, 0.06)",
                 }}
                 onMouseEnter={(e) => {
@@ -654,7 +654,7 @@ function PersonalPhotoVault() {
                     style={{
                       background: "rgba(0, 0, 0, 0.75)",
                       backdropFilter: "blur(8px)",
-                      border: "1px solid rgba(255, 45, 85, 0.3)",
+                      border: "1px solid rgba(139, 92, 246, 0.3)",
                     }}
                     title="Hapus foto permanen"
                   >

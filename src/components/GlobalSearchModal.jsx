@@ -41,7 +41,7 @@ const QUICK_TAGS = filterBlockedTags([
 ]);
 
 const SOURCE_CONFIG = {
-  all: { label: "Semua", color: "from-red-600 to-rose-600", text: "text-white" },
+  all: { label: "Semua", color: "from-violet-600 to-indigo-600", text: "text-white" },
   hentaiplay: { label: "HentaiPlay", color: "from-rose-500 to-pink-600", badge: "bg-rose-500/20 text-rose-300 border-rose-500/30" },
   hanime: { label: "Hanime.tv", color: "from-violet-500 to-purple-600", badge: "bg-violet-500/20 text-violet-300 border-violet-500/30" },
   porn3dx: { label: "Porn3dx", color: "from-indigo-500 to-cyan-500", badge: "bg-indigo-500/20 text-indigo-300 border-indigo-500/30" },
@@ -359,7 +359,7 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="fixed inset-0 bg-black/80 backdrop-blur-md"
+          className="fixed inset-0 bg-[rgb(0_0_0/0.6)] backdrop-blur-md"
         />
 
         {/* Modal Box */}
@@ -368,18 +368,11 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: -10 }}
           transition={{ duration: 0.2, ease: "easeOut" }}
-          className="relative w-full max-w-4xl max-h-[88vh] flex flex-col rounded-3xl overflow-hidden z-10"
-          style={{
-            background: 'rgba(12, 14, 24, 0.92)',
-            backdropFilter: 'blur(25px) saturate(180%)',
-            WebkitBackdropFilter: 'blur(25px) saturate(180%)',
-            border: '1px solid rgba(255, 45, 85, 0.25)',
-            boxShadow: '0 25px 80px rgba(0, 0, 0, 0.9), 0 0 40px rgba(255, 45, 85, 0.12)',
-          }}
+          className="relative w-full max-w-4xl max-h-[88vh] flex flex-col rounded-3xl overflow-hidden z-10 bg-surface-50/95 backdrop-blur-2xl border border-white/[0.08] shadow-lift"
         >
           {/* Top Search Input Bar */}
           <div className="p-4 sm:p-5 border-b border-white/[0.06] flex items-center gap-3 relative bg-white/[0.02]">
-            <div className="text-neon-red pl-1">
+            <div className="text-accent-soft pl-1">
               <Search size={22} className="shrink-0" />
             </div>
 
@@ -393,7 +386,7 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
             />
 
             {loading && (
-              <Loader2 size={20} className="text-red-500 animate-spin shrink-0" />
+              <Loader2 size={20} className="text-accent animate-spin shrink-0" />
             )}
 
             {query && !loading && (

@@ -363,7 +363,7 @@ function PersonalVideoVault() {
   }, [playingVideo, filteredVideos, currentVideoIndex]);
 
   return (
-    <div className="min-h-screen text-white pt-6 md:pt-10 px-3.5 sm:px-6 md:px-8 pb-24 relative overflow-hidden bg-[#07070c]">
+    <div className="min-h-screen text-white pt-6 md:pt-10 px-3.5 sm:px-6 md:px-8 pb-24 relative overflow-hidden bg-surface">
       {/* ── Background Aurora Glow ───────────────────────────────────── */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute top-[-10%] left-[-10%] w-[55vw] h-[55vw] rounded-full bg-indigo-600/[0.06] blur-[160px]" />

@@ -63,7 +63,7 @@ export default function Porn3dxDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#07070c] flex items-center justify-center">
+      <div className="min-h-screen bg-surface flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-500 mx-auto mb-3" />
           <p className="text-gray-400 text-xs font-mono">MEMUAT KONTEN 3D...</p>
@@ -75,12 +75,12 @@ export default function Porn3dxDetailPage() {
   if (error) {
     const isMaint = error.includes("MAINTENANCE") || error.includes("pemeliharaan") || error.includes("503");
     return (
-      <div className="min-h-screen bg-[#07070c] flex flex-col items-center justify-center p-4">
+      <div className="min-h-screen bg-surface flex flex-col items-center justify-center p-4">
         {isMaint ? (
           <div
             className="max-w-md w-full rounded-3xl p-8 text-center"
             style={{
-              background: 'rgba(18, 18, 28, 0.7)',
+              background: 'rgb(var(--bg-1) / 0.85)',
               border: '1px solid rgba(251, 191, 36, 0.25)',
               boxShadow: '0 20px 60px rgba(0, 0, 0, 0.6)',
             }}
@@ -119,15 +119,15 @@ export default function Porn3dxDetailPage() {
           <div
             className="rounded-3xl p-8 max-w-md mx-auto text-center"
             style={{
-              background: 'rgba(18, 18, 28, 0.6)',
-              border: '1px solid rgba(255, 45, 85, 0.25)',
+              background: 'rgb(var(--bg-1) / 0.85)',
+              border: '1px solid rgba(139, 92, 246, 0.25)',
             }}
           >
             <p className="text-neon-red text-sm mb-4">{error}</p>
             <button
               onClick={() => navigate(-1)}
               className="px-5 py-2.5 rounded-xl text-white text-xs font-bold transition-all cursor-pointer"
-              style={{ background: '#ff2d55' }}
+              style={{ background: '#8b5cf6' }}
             >
               Kembali
             </button>
@@ -140,7 +140,7 @@ export default function Porn3dxDetailPage() {
   const isFav = isFavorite(slug) || isFavorite(`/porn3dx/${encodeURIComponent(slug)}`);
 
   return (
-    <div className="min-h-screen text-white pb-24 relative overflow-hidden bg-[#07070c]">
+    <div className="min-h-screen text-white pb-24 relative overflow-hidden bg-surface">
       {/* ── Background Aurora Glow ───────────────────────────────────── */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute top-[-10%] left-[-10%] w-[55vw] h-[55vw] rounded-full bg-violet-600/[0.06] blur-[160px]" />
@@ -311,12 +311,12 @@ export default function Porn3dxDetailPage() {
               }`}
               style={{
                 background: isFav
-                  ? 'linear-gradient(135deg, #ff2d55, #ff6b35)'
+                  ? 'linear-gradient(135deg, #8b5cf6, #6366f1)'
                   : 'rgba(255, 255, 255, 0.04)',
                 border: isFav
-                  ? '1px solid rgba(255, 45, 85, 0.8)'
+                  ? '1px solid rgba(139, 92, 246, 0.8)'
                   : '1px solid rgba(255, 255, 255, 0.08)',
-                boxShadow: isFav ? '0 0 20px rgba(255, 45, 85, 0.4)' : 'none',
+                boxShadow: isFav ? '0 0 20px rgba(139, 92, 246, 0.4)' : 'none',
               }}
             >
               <Heart size={20} className={isFav ? "fill-white" : ""} />
@@ -328,7 +328,7 @@ export default function Porn3dxDetailPage() {
             <div
               className="rounded-3xl p-6"
               style={{
-                background: 'rgba(14, 16, 26, 0.6)',
+                background: 'rgb(var(--bg-1) / 0.85)',
                 backdropFilter: 'blur(16px)',
                 border: '1px solid rgba(255, 255, 255, 0.06)',
               }}

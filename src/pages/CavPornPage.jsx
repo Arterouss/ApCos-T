@@ -129,7 +129,7 @@ export default function CavPornPage({ onOpenSidebar }) {
   };
 
   return (
-    <div className="min-h-screen text-white pb-24 pt-6 md:pt-10 px-4 sm:px-6 md:px-8 relative overflow-hidden bg-[#07070b]">
+    <div className="min-h-screen text-white pb-24 pt-6 md:pt-10 px-4 sm:px-6 md:px-8 relative overflow-hidden bg-surface">
       {/* ── Background Aurora Glow ───────────────────────────────────── */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute top-[-10%] left-[-10%] w-[55vw] h-[55vw] rounded-full bg-cyan-600/[0.05] blur-[160px]" />
@@ -233,7 +233,7 @@ export default function CavPornPage({ onOpenSidebar }) {
             exit={{ opacity: 0, height: 0 }}
             className="mb-8 p-5 rounded-2xl"
             style={{
-              background: 'rgba(14, 16, 26, 0.7)',
+              background: 'rgb(var(--bg-1) / 0.85)',
               backdropFilter: 'blur(20px)',
               border: '1px solid rgba(255, 255, 255, 0.08)',
             }}
@@ -272,7 +272,7 @@ export default function CavPornPage({ onOpenSidebar }) {
             exit={{ opacity: 0, height: 0 }}
             className="mb-8 p-5 rounded-2xl"
             style={{
-              background: 'rgba(14, 16, 26, 0.7)',
+              background: 'rgb(var(--bg-1) / 0.85)',
               backdropFilter: 'blur(20px)',
               border: '1px solid rgba(255, 255, 255, 0.08)',
             }}
@@ -309,7 +309,7 @@ export default function CavPornPage({ onOpenSidebar }) {
                 key={i}
                 className="rounded-2xl p-2.5 overflow-hidden flex flex-col gap-3"
                 style={{
-                  background: 'rgba(14, 16, 26, 0.5)',
+                  background: 'rgb(var(--bg-1) / 0.85)',
                   border: '1px solid rgba(255, 255, 255, 0.04)',
                 }}
               >
@@ -355,7 +355,7 @@ export default function CavPornPage({ onOpenSidebar }) {
                     loading="lazy"
                     decoding="async"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#07070b] via-transparent to-transparent opacity-70 group-hover:opacity-40 transition-opacity" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[rgb(0_0_0/0.8)] via-transparent to-transparent opacity-70 group-hover:opacity-40 transition-opacity" />
 
                   {/* Play Icon Overlay */}
                   <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
@@ -458,7 +458,7 @@ export default function CavPornPage({ onOpenSidebar }) {
           <div
             className="text-center py-24 rounded-3xl p-8 max-w-md mx-auto"
             style={{
-              background: 'rgba(14, 16, 26, 0.5)',
+              background: 'rgb(var(--bg-1) / 0.85)',
               border: '1px solid rgba(255, 255, 255, 0.06)',
             }}
           >

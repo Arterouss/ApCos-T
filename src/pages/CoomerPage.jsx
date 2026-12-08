@@ -111,7 +111,7 @@ export default function CoomerPage({ onOpenSidebar }) {
   };
 
   return (
-    <div className="min-h-screen text-white pb-24 relative overflow-hidden bg-[#07070c]">
+    <div className="min-h-screen text-white pb-24 relative overflow-hidden bg-surface">
       {/* ── Background Aurora Glow ───────────────────────────────────── */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute top-[-10%] left-[-10%] w-[55vw] h-[55vw] rounded-full bg-rose-600/[0.06] blur-[160px]" />
@@ -141,8 +141,8 @@ export default function CoomerPage({ onOpenSidebar }) {
               <div
                 className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
                 style={{
-                  background: 'linear-gradient(135deg, rgba(255, 45, 85, 0.2), rgba(124, 77, 255, 0.2))',
-                  border: '1px solid rgba(255, 45, 85, 0.3)',
+                  background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.2), rgba(124, 77, 255, 0.2))',
+                  border: '1px solid rgba(139, 92, 246, 0.3)',
                 }}
               >
                 <Users size={18} className="text-neon-red" />
@@ -155,9 +155,9 @@ export default function CoomerPage({ onOpenSidebar }) {
                   <span
                     className="text-[9px] font-mono font-bold px-2 py-0.5 rounded-full uppercase tracking-wider"
                     style={{
-                      background: 'rgba(255, 45, 85, 0.1)',
-                      color: '#ff2d55',
-                      border: '1px solid rgba(255, 45, 85, 0.25)',
+                      background: 'rgba(139, 92, 246, 0.1)',
+                      color: '#8b5cf6',
+                      border: '1px solid rgba(139, 92, 246, 0.25)',
                     }}
                   >
                     Archive
@@ -182,9 +182,9 @@ export default function CoomerPage({ onOpenSidebar }) {
               }`}
               style={{
                 background: mode === "creators"
-                  ? 'linear-gradient(135deg, #ff2d55, #ff6b35)'
+                  ? 'linear-gradient(135deg, #8b5cf6, #6366f1)'
                   : 'transparent',
-                boxShadow: mode === "creators" ? '0 0 15px rgba(255, 45, 85, 0.35)' : 'none',
+                boxShadow: mode === "creators" ? '0 0 15px rgba(139, 92, 246, 0.35)' : 'none',
               }}
             >
               Creators
@@ -196,9 +196,9 @@ export default function CoomerPage({ onOpenSidebar }) {
               }`}
               style={{
                 background: mode === "posts"
-                  ? 'linear-gradient(135deg, #ff2d55, #ff6b35)'
+                  ? 'linear-gradient(135deg, #8b5cf6, #6366f1)'
                   : 'transparent',
-                boxShadow: mode === "posts" ? '0 0 15px rgba(255, 45, 85, 0.35)' : 'none',
+                boxShadow: mode === "posts" ? '0 0 15px rgba(139, 92, 246, 0.35)' : 'none',
               }}
             >
               Feed Terbaru
@@ -224,8 +224,8 @@ export default function CoomerPage({ onOpenSidebar }) {
                     border: '1px solid rgba(255, 255, 255, 0.08)',
                   }}
                   onFocus={(e) => {
-                    e.currentTarget.style.borderColor = 'rgba(255, 45, 85, 0.5)';
-                    e.currentTarget.style.boxShadow = '0 0 15px rgba(255, 45, 85, 0.2)';
+                    e.currentTarget.style.borderColor = 'rgba(139, 92, 246, 0.5)';
+                    e.currentTarget.style.boxShadow = '0 0 15px rgba(139, 92, 246, 0.2)';
                   }}
                   onBlur={(e) => {
                     e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.08)';
@@ -254,12 +254,12 @@ export default function CoomerPage({ onOpenSidebar }) {
                     }`}
                     style={{
                       background: service === s.key
-                        ? 'linear-gradient(135deg, #ff2d55, #ff6b35)'
+                        ? 'linear-gradient(135deg, #8b5cf6, #6366f1)'
                         : 'rgba(255, 255, 255, 0.03)',
                       border: service === s.key
-                        ? '1px solid rgba(255, 45, 85, 0.6)'
+                        ? '1px solid rgba(139, 92, 246, 0.6)'
                         : '1px solid rgba(255, 255, 255, 0.06)',
-                      boxShadow: service === s.key ? '0 0 15px rgba(255, 45, 85, 0.3)' : 'none',
+                      boxShadow: service === s.key ? '0 0 15px rgba(139, 92, 246, 0.3)' : 'none',
                     }}
                   >
                     {s.label}
@@ -277,7 +277,7 @@ export default function CoomerPage({ onOpenSidebar }) {
                   key={i}
                   className="rounded-2xl p-4 flex flex-col items-center gap-3"
                   style={{
-                    background: 'rgba(14, 16, 26, 0.5)',
+                    background: 'rgb(var(--bg-1) / 0.85)',
                     border: '1px solid rgba(255, 255, 255, 0.04)',
                   }}
                 >
@@ -291,15 +291,15 @@ export default function CoomerPage({ onOpenSidebar }) {
             <div
               className="min-h-[40vh] flex flex-col items-center justify-center text-center p-8 rounded-3xl max-w-md mx-auto"
               style={{
-                background: 'rgba(18, 18, 28, 0.5)',
-                border: '1px solid rgba(255, 45, 85, 0.2)',
+                background: 'rgb(var(--bg-1) / 0.85)',
+                border: '1px solid rgba(139, 92, 246, 0.2)',
               }}
             >
               <p className="text-neon-red text-sm mb-4">{error}</p>
               <button
                 onClick={() => mode === "creators" ? fetchCreators() : fetchPosts()}
                 className="px-5 py-2.5 rounded-xl text-white text-xs font-bold transition-all cursor-pointer"
-                style={{ background: '#ff2d55' }}
+                style={{ background: '#8b5cf6' }}
               >
                 Coba Lagi
               </button>
@@ -319,7 +319,7 @@ export default function CoomerPage({ onOpenSidebar }) {
                 <div
                   className="py-20 text-center rounded-3xl p-8 max-w-md mx-auto"
                   style={{
-                    background: 'rgba(14, 16, 26, 0.5)',
+                    background: 'rgb(var(--bg-1) / 0.85)',
                     border: '1px solid rgba(255, 255, 255, 0.06)',
                   }}
                 >
@@ -336,13 +336,13 @@ export default function CoomerPage({ onOpenSidebar }) {
                       onClick={() => navigate(`/coomer/${encodeURIComponent(c.service)}/${encodeURIComponent(c.id)}`)}
                       className="group relative rounded-2xl p-4 flex flex-col items-center text-center cursor-pointer transition-all duration-300"
                       style={{
-                        background: 'rgba(14, 16, 26, 0.6)',
+                        background: 'rgb(var(--bg-1) / 0.85)',
                         backdropFilter: 'blur(16px)',
                         border: '1px solid rgba(255, 255, 255, 0.06)',
                       }}
                       onMouseEnter={(e) => {
-                        e.currentTarget.style.borderColor = 'rgba(255, 45, 85, 0.35)';
-                        e.currentTarget.style.boxShadow = '0 16px 40px rgba(0, 0, 0, 0.6), 0 0 25px rgba(255, 45, 85, 0.12)';
+                        e.currentTarget.style.borderColor = 'rgba(139, 92, 246, 0.35)';
+                        e.currentTarget.style.boxShadow = '0 16px 40px rgba(0, 0, 0, 0.6), 0 0 25px rgba(139, 92, 246, 0.12)';
                       }}
                       onMouseLeave={(e) => {
                         e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.06)';
@@ -452,13 +452,13 @@ export default function CoomerPage({ onOpenSidebar }) {
                     onClick={() => navigate(`/coomer/${encodeURIComponent(post.service)}/${encodeURIComponent(post.user)}`)}
                     className="rounded-2xl overflow-hidden cursor-pointer group transition-all duration-300 flex flex-col"
                     style={{
-                      background: 'rgba(14, 16, 26, 0.6)',
+                      background: 'rgb(var(--bg-1) / 0.85)',
                       backdropFilter: 'blur(16px)',
                       border: '1px solid rgba(255, 255, 255, 0.06)',
                     }}
                     onMouseEnter={(e) => {
-                      e.currentTarget.style.borderColor = 'rgba(255, 45, 85, 0.35)';
-                      e.currentTarget.style.boxShadow = '0 16px 40px rgba(0, 0, 0, 0.6), 0 0 25px rgba(255, 45, 85, 0.12)';
+                      e.currentTarget.style.borderColor = 'rgba(139, 92, 246, 0.35)';
+                      e.currentTarget.style.boxShadow = '0 16px 40px rgba(0, 0, 0, 0.6), 0 0 25px rgba(139, 92, 246, 0.12)';
                     }}
                     onMouseLeave={(e) => {
                       e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.06)';

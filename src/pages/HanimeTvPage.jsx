@@ -119,9 +119,9 @@ export default function HanimeTvPage({ onOpenSidebar }) {
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider mb-3"
               style={{
-                background: 'rgba(255, 45, 85, 0.1)',
-                color: '#ff2d55',
-                border: '1px solid rgba(255, 45, 85, 0.25)',
+                background: 'rgba(139, 92, 246, 0.1)',
+                color: '#8b5cf6',
+                border: '1px solid rgba(139, 92, 246, 0.25)',
               }}
             >
               <Flame size={12} className="animate-pulse" />
@@ -175,12 +175,12 @@ export default function HanimeTvPage({ onOpenSidebar }) {
                   }`}
                   style={{
                     background: isSelected
-                      ? 'linear-gradient(135deg, #ff6b35, #ff2d55)'
+                      ? 'linear-gradient(135deg, #6366f1, #8b5cf6)'
                       : 'rgba(255, 255, 255, 0.03)',
                     border: isSelected
-                      ? '1px solid rgba(255, 45, 85, 0.6)'
+                      ? '1px solid rgba(139, 92, 246, 0.6)'
                       : '1px solid rgba(255, 255, 255, 0.06)',
-                    boxShadow: isSelected ? '0 4px 20px rgba(255, 45, 85, 0.35)' : 'none',
+                    boxShadow: isSelected ? '0 4px 20px rgba(139, 92, 246, 0.35)' : 'none',
                   }}
                 >
                   {tag}
@@ -198,7 +198,7 @@ export default function HanimeTvPage({ onOpenSidebar }) {
                 key={i}
                 className="rounded-2xl overflow-hidden p-2 flex flex-col gap-3"
                 style={{
-                  background: 'rgba(18, 18, 28, 0.4)',
+                  background: 'rgb(var(--bg-1) / 0.85)',
                   border: '1px solid rgba(255, 255, 255, 0.04)',
                 }}
               >
@@ -270,12 +270,12 @@ export default function HanimeTvPage({ onOpenSidebar }) {
                     }`}
                     style={{
                       background: page === pNum
-                        ? 'linear-gradient(135deg, #ff6b35, #ff2d55)'
+                        ? 'linear-gradient(135deg, #6366f1, #8b5cf6)'
                         : 'rgba(255, 255, 255, 0.04)',
                       border: page === pNum
-                        ? '1px solid rgba(255, 45, 85, 0.6)'
+                        ? '1px solid rgba(139, 92, 246, 0.6)'
                         : '1px solid rgba(255, 255, 255, 0.08)',
-                      boxShadow: page === pNum ? '0 0 20px rgba(255, 45, 85, 0.4)' : 'none',
+                      boxShadow: page === pNum ? '0 0 20px rgba(139, 92, 246, 0.4)' : 'none',
                     }}
                   >
                     {pNum + 1}
@@ -302,7 +302,7 @@ export default function HanimeTvPage({ onOpenSidebar }) {
               <div
                 className="py-24 text-center rounded-3xl p-8 max-w-md mx-auto flex flex-col items-center gap-4"
                 style={{
-                  background: 'rgba(18, 18, 28, 0.4)',
+                  background: 'rgb(var(--bg-1) / 0.85)',
                   border: '1px solid rgba(255, 255, 255, 0.06)',
                 }}
               >

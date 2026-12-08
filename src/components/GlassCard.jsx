@@ -1,20 +1,10 @@
 import React from "react";
-import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { Bug } from "lucide-react";
 import FavoriteButton from "./FavoriteButton";
 
 /**
- * A reusable Glassmorphic Card component.
- *
- * Props:
- * - to: Link destination
- * - title: Title of the item
- * - thumb: Thumbnail URL
- * - category: Category label
- * - subtitle: Optional subtitle/meta info
- * - fallbackIcon: Icon to show if no thumbnail
- * - favItem: Optional object to enable favorite button
+ * Kartu media modern dengan dukungan penuh tema Light & Dark.
  */
 const GlassCard = ({
   to,
@@ -26,17 +16,18 @@ const GlassCard = ({
   favItem,
 }) => {
   return (
-    <div
-      className="glass-card group relative flex flex-col rounded-2xl overflow-hidden transition-transform duration-200 active:scale-98 md:hover:-translate-y-1.5 border border-white/10"
-    >
+    <div className="glass-card group relative flex flex-col rounded-2xl overflow-hidden transition-all duration-200 active:scale-[0.98] md:hover:-translate-y-1 hover:shadow-lift">
       {favItem && (
         <FavoriteButton
           item={favItem}
           variant="card"
-          className="absolute top-2 right-2"
+          className="absolute top-2 right-2 z-20"
         />
       )}
-      <Link to={to} className="block relative aspect-[2/3] overflow-hidden w-full" style={{ background: '#0c0c14' }}>
+      <Link
+        to={to}
+        className="block relative aspect-[2/3] overflow-hidden w-full bg-surface-200"
+      >
         {thumb ? (
           <img
             src={thumb}
@@ -60,36 +51,31 @@ const GlassCard = ({
             }}
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center text-gray-700" style={{ background: 'rgba(14,14,22,0.8)' }}>
+          <div className="w-full h-full flex flex-col items-center justify-center text-gray-500 bg-surface-200">
             <FallbackIcon size={32} className="mb-2 opacity-40" />
-            <span className="text-[10px] opacity-50">No Image</span>
+            <span className="text-[10px] opacity-60">No Image</span>
           </div>
         )}
 
         {/* Hover Gradient Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-400 flex flex-col justify-end p-3">
-          <p className="text-[11px] text-gray-200 line-clamp-3 transform translate-y-2 group-hover:translate-y-0 transition-transform duration-400">
+        <div className="absolute inset-0 bg-gradient-to-t from-[rgb(0_0_0/0.85)] via-[rgb(0_0_0/0.2)] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-3">
+          <p className="text-[11px] text-[#f1f1f6] line-clamp-3 transform translate-y-2 group-hover:translate-y-0 transition-transform duration-300">
             {title}
           </p>
         </div>
 
-        {/* Category Badge — frosted glass */}
+        {/* Category Badge */}
         {category && (
-          <div
-            className="absolute top-2 left-2 px-2 py-0.5 rounded-lg text-[10px] font-bold text-white z-10 max-w-[85%] truncate bg-black/75 border border-white/10"
-          >
+          <div className="absolute top-2 left-2 px-2 py-0.5 rounded-lg text-[10px] font-semibold text-[#ffffff] z-10 max-w-[75%] truncate bg-[rgb(0_0_0/0.62)] backdrop-blur-md border border-[rgb(255_255_255/0.12)]">
             {category}
           </div>
         )}
       </Link>
 
       {/* Content section */}
-      <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between" style={{
-        background: 'rgba(10, 10, 16, 0.8)',
-        borderTop: '1px solid rgba(255, 255, 255, 0.04)',
-      }}>
+      <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between bg-surface-50 border-t border-white/[0.06]">
         <h3
-          className="text-xs sm:text-sm font-semibold text-gray-100 line-clamp-2 leading-snug group-hover:text-[#ff2d55] transition-colors duration-300"
+          className="text-xs sm:text-sm font-semibold text-gray-100 line-clamp-2 leading-snug group-hover:text-accent-soft transition-colors duration-200"
           title={title}
         >
           {title}

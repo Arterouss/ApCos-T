@@ -128,7 +128,7 @@ export default function CavPornDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-white bg-[#07070b]">
+      <div className="min-h-screen flex items-center justify-center text-white bg-surface">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-cyan-400 mx-auto mb-3" />
           <p className="text-gray-400 text-xs font-mono">MEMUAT DETAIL VIDEO...</p>
@@ -139,12 +139,12 @@ export default function CavPornDetailPage() {
 
   if (error || !data) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center text-white bg-[#07070b] px-4 text-center">
+      <div className="min-h-screen flex flex-col items-center justify-center text-white bg-surface px-4 text-center">
         <div
           className="rounded-3xl p-8 max-w-md mx-auto"
           style={{
-            background: 'rgba(18, 18, 28, 0.6)',
-            border: '1px solid rgba(255, 45, 85, 0.25)',
+            background: 'rgb(var(--bg-1) / 0.85)',
+            border: '1px solid rgba(139, 92, 246, 0.25)',
           }}
         >
           <AlertTriangle className="mx-auto mb-3 text-neon-red" size={44} />
@@ -165,7 +165,7 @@ export default function CavPornDetailPage() {
   const isFav = isFavorite(id);
 
   return (
-    <div className="min-h-screen text-white pb-24 pt-6 md:pt-8 px-4 md:px-8 relative overflow-hidden bg-[#07070b]">
+    <div className="min-h-screen text-white pb-24 pt-6 md:pt-8 px-4 md:px-8 relative overflow-hidden bg-surface">
       {/* ── Background Aurora Glow ───────────────────────────────────── */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute top-[-10%] left-[-10%] w-[55vw] h-[55vw] rounded-full bg-cyan-600/[0.05] blur-[160px]" />
@@ -205,12 +205,12 @@ export default function CavPornDetailPage() {
             }`}
             style={{
               background: isFav
-                ? 'linear-gradient(135deg, #ff2d55, #ff6b35)'
+                ? 'linear-gradient(135deg, #8b5cf6, #6366f1)'
                 : 'rgba(255, 255, 255, 0.04)',
               border: isFav
-                ? '1px solid rgba(255, 45, 85, 0.8)'
+                ? '1px solid rgba(139, 92, 246, 0.8)'
                 : '1px solid rgba(255, 255, 255, 0.08)',
-              boxShadow: isFav ? '0 0 20px rgba(255, 45, 85, 0.4)' : 'none',
+              boxShadow: isFav ? '0 0 20px rgba(139, 92, 246, 0.4)' : 'none',
             }}
           >
             <Heart size={20} className={isFav ? "fill-white" : ""} />
@@ -247,7 +247,7 @@ export default function CavPornDetailPage() {
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white transition-all"
-                        style={{ background: 'linear-gradient(135deg, #ff2d55, #ff6b35)' }}
+                        style={{ background: 'linear-gradient(135deg, #8b5cf6, #6366f1)' }}
                       >
                         <ExternalLink size={12} /> Buka di Situs Asli
                       </a>
@@ -280,7 +280,7 @@ export default function CavPornDetailPage() {
             <div
               className="rounded-2xl p-4"
               style={{
-                background: 'rgba(14, 16, 26, 0.6)',
+                background: 'rgb(var(--bg-1) / 0.85)',
                 border: '1px solid rgba(255, 255, 255, 0.06)',
               }}
             >
@@ -293,7 +293,7 @@ export default function CavPornDetailPage() {
             <div
               className="rounded-2xl p-4"
               style={{
-                background: 'rgba(14, 16, 26, 0.6)',
+                background: 'rgb(var(--bg-1) / 0.85)',
                 border: '1px solid rgba(255, 255, 255, 0.06)',
               }}
             >
@@ -315,7 +315,7 @@ export default function CavPornDetailPage() {
             <div
               className="rounded-2xl p-4"
               style={{
-                background: 'rgba(14, 16, 26, 0.6)',
+                background: 'rgb(var(--bg-1) / 0.85)',
                 border: '1px solid rgba(255, 255, 255, 0.06)',
               }}
             >

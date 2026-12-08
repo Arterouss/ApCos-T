@@ -102,8 +102,8 @@ function VideoPlayer({ videoUrl, referer, quality }) {
         className="relative aspect-video rounded-3xl overflow-hidden shadow-2xl"
         style={{
           background: '#050508',
-          border: '1px solid rgba(255, 45, 85, 0.25)',
-          boxShadow: '0 25px 60px rgba(0,0,0,0.8), 0 0 35px rgba(255, 45, 85, 0.12)',
+          border: '1px solid rgba(139, 92, 246, 0.25)',
+          boxShadow: '0 25px 60px rgba(0,0,0,0.8), 0 0 35px rgba(139, 92, 246, 0.12)',
         }}
       >
         <iframe
@@ -121,8 +121,8 @@ function VideoPlayer({ videoUrl, referer, quality }) {
       className="relative aspect-video rounded-3xl overflow-hidden shadow-2xl"
       style={{
         background: '#050508',
-        border: '1px solid rgba(255, 45, 85, 0.25)',
-        boxShadow: '0 25px 60px rgba(0,0,0,0.8), 0 0 35px rgba(255, 45, 85, 0.12)',
+        border: '1px solid rgba(139, 92, 246, 0.25)',
+        boxShadow: '0 25px 60px rgba(0,0,0,0.8), 0 0 35px rgba(139, 92, 246, 0.12)',
       }}
     >
       <video ref={videoRef} controls autoPlay playsInline className="w-full h-full object-contain" />
@@ -144,7 +144,7 @@ function VideoPlayer({ videoUrl, referer, quality }) {
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white transition-all cursor-pointer"
-              style={{ background: 'linear-gradient(135deg, #ff2d55, #ff6b35)' }}
+              style={{ background: 'linear-gradient(135deg, #8b5cf6, #6366f1)' }}
             >
               <ExternalLink size={12} /> Buka di Situs Asli
             </a>
@@ -201,7 +201,7 @@ export default function HanimeTvDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-white bg-[#07070b]">
+      <div className="min-h-screen flex items-center justify-center text-white bg-surface">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-rose-500 mx-auto mb-3" />
           <p className="text-gray-400 text-xs font-mono">MEMUAT DETAIL VIDEO...</p>
@@ -212,12 +212,12 @@ export default function HanimeTvDetailPage() {
 
   if (error || !data) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center text-white bg-[#07070b] px-4 text-center">
+      <div className="min-h-screen flex flex-col items-center justify-center text-white bg-surface px-4 text-center">
         <div
           className="rounded-3xl p-8 max-w-md mx-auto"
           style={{
-            background: 'rgba(18, 18, 28, 0.6)',
-            border: '1px solid rgba(255, 45, 85, 0.25)',
+            background: 'rgb(var(--bg-1) / 0.85)',
+            border: '1px solid rgba(139, 92, 246, 0.25)',
           }}
         >
           <AlertTriangle className="mx-auto mb-3 text-neon-red" size={44} />
@@ -226,7 +226,7 @@ export default function HanimeTvDetailPage() {
           <Link
             to="/hanimetv"
             className="px-6 py-2.5 rounded-xl text-xs font-bold text-white transition-all inline-block"
-            style={{ background: '#ff2d55' }}
+            style={{ background: '#8b5cf6' }}
           >
             Kembali ke Jav.Guru
           </Link>
@@ -238,7 +238,7 @@ export default function HanimeTvDetailPage() {
   const currentStream = streams[activeQIdx];
 
   return (
-    <div className="min-h-screen text-white pb-24 pt-6 md:pt-8 px-4 md:px-8 relative overflow-hidden bg-[#07070b]">
+    <div className="min-h-screen text-white pb-24 pt-6 md:pt-8 px-4 md:px-8 relative overflow-hidden bg-surface">
       {/* ── Background Aurora Glow ───────────────────────────────────── */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute top-[-10%] left-[-10%] w-[55vw] h-[55vw] rounded-full bg-rose-600/[0.06] blur-[160px]" />
@@ -312,8 +312,8 @@ export default function HanimeTvDetailPage() {
             <div
               className="relative aspect-video rounded-3xl overflow-hidden shadow-2xl bg-black group cursor-pointer transition-all duration-300"
               style={{
-                border: '1px solid rgba(255, 45, 85, 0.3)',
-                boxShadow: '0 20px 60px rgba(0, 0, 0, 0.8), 0 0 35px rgba(255, 45, 85, 0.15)',
+                border: '1px solid rgba(139, 92, 246, 0.3)',
+                boxShadow: '0 20px 60px rgba(0, 0, 0, 0.8), 0 0 35px rgba(139, 92, 246, 0.15)',
               }}
               onClick={handlePlay}
             >
@@ -337,8 +337,8 @@ export default function HanimeTvDetailPage() {
                 <div
                   className="w-16 h-16 rounded-full flex items-center justify-center transition-all group-hover:scale-110 duration-200"
                   style={{
-                    background: 'linear-gradient(135deg, #ff2d55, #ff6b35)',
-                    boxShadow: '0 0 30px rgba(255, 45, 85, 0.6)',
+                    background: 'linear-gradient(135deg, #8b5cf6, #6366f1)',
+                    boxShadow: '0 0 30px rgba(139, 92, 246, 0.6)',
                   }}
                 >
                   <Play size={28} className="fill-white text-white ml-0.5" />
@@ -363,12 +363,12 @@ export default function HanimeTvDetailPage() {
                       }`}
                       style={{
                         background: activeQIdx === idx
-                          ? 'linear-gradient(135deg, #ff2d55, #ff6b35)'
+                          ? 'linear-gradient(135deg, #8b5cf6, #6366f1)'
                           : 'rgba(255, 255, 255, 0.04)',
                         border: activeQIdx === idx
-                          ? '1px solid rgba(255, 45, 85, 0.7)'
+                          ? '1px solid rgba(139, 92, 246, 0.7)'
                           : '1px solid rgba(255, 255, 255, 0.08)',
-                        boxShadow: activeQIdx === idx ? '0 0 15px rgba(255, 45, 85, 0.35)' : 'none',
+                        boxShadow: activeQIdx === idx ? '0 0 15px rgba(139, 92, 246, 0.35)' : 'none',
                       }}
                     >
                       {s.quality}
@@ -383,7 +383,7 @@ export default function HanimeTvDetailPage() {
                 <div
                   className="aspect-video rounded-3xl overflow-hidden flex flex-col items-center justify-center gap-4 relative"
                   style={{
-                    background: 'rgba(14, 16, 26, 0.6)',
+                    background: 'rgb(var(--bg-1) / 0.85)',
                     border: '1px solid rgba(255, 255, 255, 0.06)',
                   }}
                 >
@@ -401,7 +401,7 @@ export default function HanimeTvDetailPage() {
           <div
             className="rounded-3xl p-6 mb-6"
             style={{
-              background: 'rgba(14, 16, 26, 0.6)',
+              background: 'rgb(var(--bg-1) / 0.85)',
               backdropFilter: 'blur(16px)',
               border: '1px solid rgba(255, 255, 255, 0.06)',
             }}
@@ -415,7 +415,7 @@ export default function HanimeTvDetailPage() {
           <div
             className="rounded-3xl p-6"
             style={{
-              background: 'rgba(14, 16, 26, 0.6)',
+              background: 'rgb(var(--bg-1) / 0.85)',
               backdropFilter: 'blur(16px)',
               border: '1px solid rgba(255, 255, 255, 0.06)',
             }}

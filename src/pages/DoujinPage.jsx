@@ -140,7 +140,7 @@ export default function DoujinPage() {
   };
 
   return (
-    <div className="min-h-screen text-white pb-24 pt-6 md:pt-10 px-4 sm:px-6 md:px-8 relative overflow-hidden bg-[#07070c]">
+    <div className="min-h-screen text-white pb-24 pt-6 md:pt-10 px-4 sm:px-6 md:px-8 relative overflow-hidden bg-surface">
       {/* ── Background Aurora Glow ───────────────────────────────────── */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute top-[-10%] left-[-10%] w-[55vw] h-[55vw] rounded-full bg-indigo-600/[0.06] blur-[160px]" />
@@ -236,7 +236,7 @@ export default function DoujinPage() {
         <div
           className="mb-8 p-5 rounded-2xl"
           style={{
-            background: 'rgba(14, 16, 26, 0.6)',
+            background: 'rgb(var(--bg-1) / 0.85)',
             backdropFilter: 'blur(16px)',
             border: '1px solid rgba(255, 255, 255, 0.06)',
           }}
@@ -343,8 +343,8 @@ export default function DoujinPage() {
           <div
             className="my-10 p-8 rounded-3xl flex flex-col justify-center items-center text-center max-w-md mx-auto"
             style={{
-              background: 'rgba(18, 18, 28, 0.6)',
-              border: '1px solid rgba(255, 45, 85, 0.25)',
+              background: 'rgb(var(--bg-1) / 0.85)',
+              border: '1px solid rgba(139, 92, 246, 0.25)',
             }}
           >
             <AlertTriangle size={44} className="text-neon-red mb-3" />
@@ -353,7 +353,7 @@ export default function DoujinPage() {
             <button
               onClick={() => fetchData(page)}
               className="px-6 py-2.5 rounded-xl text-xs font-bold text-white transition-all cursor-pointer"
-              style={{ background: '#ff2d55' }}
+              style={{ background: '#8b5cf6' }}
             >
               Coba Lagi
             </button>
@@ -368,7 +368,7 @@ export default function DoujinPage() {
                 key={i}
                 className="rounded-2xl p-2.5 overflow-hidden flex flex-col gap-3"
                 style={{
-                  background: 'rgba(14, 16, 26, 0.5)',
+                  background: 'rgb(var(--bg-1) / 0.85)',
                   border: '1px solid rgba(255, 255, 255, 0.04)',
                 }}
               >
@@ -388,7 +388,7 @@ export default function DoujinPage() {
                   key={`${item.id}-${idx}`}
                   className="group relative flex flex-col h-full rounded-2xl overflow-hidden transition-all duration-300"
                   style={{
-                    background: 'rgba(14, 16, 26, 0.6)',
+                    background: 'rgb(var(--bg-1) / 0.85)',
                     backdropFilter: 'blur(16px)',
                     border: '1px solid rgba(255, 255, 255, 0.06)',
                   }}
@@ -428,7 +428,7 @@ export default function DoujinPage() {
                       decoding="async"
                       referrerPolicy="no-referrer"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#07070c] via-transparent to-transparent opacity-75" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[rgb(0_0_0/0.8)] via-transparent to-transparent opacity-75" />
                     <div className="absolute bottom-2.5 left-2.5 right-2.5 flex justify-between items-end">
                       <span
                         className="px-2 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider text-indigo-300 bg-black/80 border border-white/10"
@@ -505,7 +505,7 @@ export default function DoujinPage() {
               <div
                 className="py-24 text-center rounded-3xl p-8 max-w-md mx-auto"
                 style={{
-                  background: 'rgba(14, 16, 26, 0.5)',
+                  background: 'rgb(var(--bg-1) / 0.85)',
                   border: '1px solid rgba(255, 255, 255, 0.06)',
                 }}
               >

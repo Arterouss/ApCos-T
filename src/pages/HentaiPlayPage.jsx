@@ -187,7 +187,7 @@ export default function HentaiPlayPage({ onOpenSidebar }) {
   const gridVideos = spotlightVideo ? sortedVideos.slice(1) : sortedVideos;
 
   return (
-    <div className="min-h-screen text-white pt-6 md:pt-10 px-4 sm:px-6 md:px-8 pb-24 relative overflow-hidden bg-[#07070b]">
+    <div className="min-h-screen text-white pt-6 md:pt-10 px-4 sm:px-6 md:px-8 pb-24 relative overflow-hidden bg-surface">
       {/* ── Background Aurora Glow ───────────────────────────────────── */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute top-[-10%] left-[-10%] w-[55vw] h-[55vw] rounded-full bg-rose-600/[0.07] blur-[160px]" />
@@ -201,9 +201,9 @@ export default function HentaiPlayPage({ onOpenSidebar }) {
             <div
               className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider mb-2.5"
               style={{
-                background: "rgba(255, 45, 85, 0.12)",
-                color: "#ff2d55",
-                border: "1px solid rgba(255, 45, 85, 0.3)",
+                background: "rgba(139, 92, 246, 0.12)",
+                color: "#8b5cf6",
+                border: "1px solid rgba(139, 92, 246, 0.3)",
               }}
             >
               <Flame size={12} className="animate-pulse" />
@@ -236,8 +236,8 @@ export default function HentaiPlayPage({ onOpenSidebar }) {
                   border: "1px solid rgba(255, 255, 255, 0.08)",
                 }}
                 onFocus={(e) => {
-                  e.currentTarget.style.borderColor = "rgba(255, 45, 85, 0.5)";
-                  e.currentTarget.style.boxShadow = "0 0 15px rgba(255, 45, 85, 0.2)";
+                  e.currentTarget.style.borderColor = "rgba(139, 92, 246, 0.5)";
+                  e.currentTarget.style.boxShadow = "0 0 15px rgba(139, 92, 246, 0.2)";
                 }}
                 onBlur={(e) => {
                   e.currentTarget.style.borderColor = "rgba(255, 255, 255, 0.08)";
@@ -258,8 +258,8 @@ export default function HentaiPlayPage({ onOpenSidebar }) {
                   type="submit"
                   className="px-2.5 py-1 rounded-lg text-xs font-bold text-white transition-all cursor-pointer"
                   style={{
-                    background: "linear-gradient(135deg, #ff2d55, #ff6b35)",
-                    boxShadow: "0 2px 8px rgba(255, 45, 85, 0.4)",
+                    background: "linear-gradient(135deg, #8b5cf6, #6366f1)",
+                    boxShadow: "0 2px 8px rgba(139, 92, 246, 0.4)",
                   }}
                 >
                   Cari
@@ -286,10 +286,10 @@ export default function HentaiPlayPage({ onOpenSidebar }) {
                   }`}
                   style={{
                     background: isActive
-                      ? "linear-gradient(135deg, #ff2d55, #ff6b35)"
+                      ? "linear-gradient(135deg, #8b5cf6, #6366f1)"
                       : undefined,
                     border: isActive
-                      ? "1px solid rgba(255, 45, 85, 0.6)"
+                      ? "1px solid rgba(139, 92, 246, 0.6)"
                       : undefined,
                   }}
                 >
@@ -389,8 +389,8 @@ export default function HentaiPlayPage({ onOpenSidebar }) {
           <div
             className="p-3.5 rounded-2xl flex flex-wrap items-center justify-between gap-3"
             style={{
-              background: "rgba(255, 45, 85, 0.08)",
-              border: "1px solid rgba(255, 45, 85, 0.25)",
+              background: "rgba(139, 92, 246, 0.08)",
+              border: "1px solid rgba(139, 92, 246, 0.25)",
             }}
           >
             <div className="flex flex-wrap items-center gap-2 text-xs text-gray-200">
@@ -443,22 +443,22 @@ export default function HentaiPlayPage({ onOpenSidebar }) {
               onClick={() => navigate(`/hentaiplay/video/${encodeURIComponent(spotlightVideo.slug)}`)}
               className="relative rounded-3xl overflow-hidden transition-all duration-400 group cursor-pointer"
               style={{
-                background: "rgba(14, 16, 26, 0.7)",
-                border: "1px solid rgba(255, 45, 85, 0.25)",
-                boxShadow: "0 20px 60px rgba(0, 0, 0, 0.7), 0 0 35px rgba(255, 45, 85, 0.1)",
+                background: "rgb(var(--bg-1) / 0.85)",
+                border: "1px solid rgba(139, 92, 246, 0.25)",
+                boxShadow: "0 20px 60px rgba(0, 0, 0, 0.7), 0 0 35px rgba(139, 92, 246, 0.1)",
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = "rgba(255, 45, 85, 0.5)";
+                e.currentTarget.style.borderColor = "rgba(139, 92, 246, 0.5)";
                 e.currentTarget.style.boxShadow =
-                  "0 25px 70px rgba(0, 0, 0, 0.8), 0 0 45px rgba(255, 45, 85, 0.2)";
+                  "0 25px 70px rgba(0, 0, 0, 0.8), 0 0 45px rgba(139, 92, 246, 0.2)";
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = "rgba(255, 45, 85, 0.25)";
+                e.currentTarget.style.borderColor = "rgba(139, 92, 246, 0.25)";
                 e.currentTarget.style.boxShadow =
-                  "0 20px 60px rgba(0, 0, 0, 0.7), 0 0 35px rgba(255, 45, 85, 0.1)";
+                  "0 20px 60px rgba(0, 0, 0, 0.7), 0 0 35px rgba(139, 92, 246, 0.1)";
               }}
             >
-              <div className="relative aspect-[16/8] sm:aspect-[21/9] max-h-[380px] overflow-hidden bg-black/70">
+              <div className="theme-dark relative aspect-[16/8] sm:aspect-[21/9] max-h-[380px] overflow-hidden bg-[#0a0a0f]">
                 {spotlightVideo.cover_url ? (
                   <img
                     src={spotlightVideo.cover_url}
@@ -471,8 +471,8 @@ export default function HentaiPlayPage({ onOpenSidebar }) {
                   </div>
                 )}
 
-                <div className="absolute inset-0 bg-gradient-to-t from-[#07070b] via-[#07070b]/50 to-transparent" />
-                <div className="absolute inset-0 bg-gradient-to-r from-[#07070b] via-[#07070b]/60 to-transparent w-full sm:w-2/3" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[rgb(0_0_0/0.8)] via-[rgb(0_0_0/0.45)] to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-r from-[rgb(0_0_0/0.8)] via-[rgb(0_0_0/0.55)] to-transparent w-full sm:w-2/3" />
 
                 {/* Spotlight Info */}
                 <div className="absolute bottom-4 sm:bottom-8 left-4 sm:left-8 right-4 z-10 space-y-2.5 max-w-2xl">
@@ -480,8 +480,8 @@ export default function HentaiPlayPage({ onOpenSidebar }) {
                     <span
                       className="text-[10px] font-black px-2.5 py-0.5 rounded-lg text-white uppercase tracking-wider"
                       style={{
-                        background: "linear-gradient(135deg, #ff2d55, #ff6b35)",
-                        boxShadow: "0 2px 10px rgba(255, 45, 85, 0.4)",
+                        background: "linear-gradient(135deg, #8b5cf6, #6366f1)",
+                        boxShadow: "0 2px 10px rgba(139, 92, 246, 0.4)",
                       }}
                     >
                       🔥 NOMOR 1 LAGI RAME
@@ -515,8 +515,8 @@ export default function HentaiPlayPage({ onOpenSidebar }) {
                     <button
                       className="px-5 py-2.5 rounded-xl text-white text-xs sm:text-sm font-bold flex items-center gap-2 transition-all group-hover:scale-105 active:scale-95 cursor-pointer"
                       style={{
-                        background: "linear-gradient(135deg, #ff2d55, #ff6b35)",
-                        boxShadow: "0 4px 20px rgba(255, 45, 85, 0.4)",
+                        background: "linear-gradient(135deg, #8b5cf6, #6366f1)",
+                        boxShadow: "0 4px 20px rgba(139, 92, 246, 0.4)",
                       }}
                     >
                       <Play size={15} className="fill-white" />
@@ -537,7 +537,7 @@ export default function HentaiPlayPage({ onOpenSidebar }) {
                 key={i}
                 className="rounded-2xl p-2.5 overflow-hidden flex flex-col gap-3"
                 style={{
-                  background: "rgba(14, 16, 26, 0.5)",
+                  background: "rgb(var(--bg-1) / 0.85)",
                   border: "1px solid rgba(255, 255, 255, 0.04)",
                 }}
               >
@@ -553,8 +553,8 @@ export default function HentaiPlayPage({ onOpenSidebar }) {
           <div
             className="py-24 text-center rounded-3xl p-8 max-w-md mx-auto flex flex-col items-center gap-4"
             style={{
-              background: "rgba(18, 18, 28, 0.5)",
-              border: "1px solid rgba(255, 45, 85, 0.2)",
+              background: "rgb(var(--bg-1) / 0.85)",
+              border: "1px solid rgba(139, 92, 246, 0.2)",
             }}
           >
             <AlertCircle size={40} className="text-neon-red" />
@@ -562,7 +562,7 @@ export default function HentaiPlayPage({ onOpenSidebar }) {
             <button
               onClick={() => fetchVideos(page, search, activeCategory, activeTag)}
               className="px-5 py-2.5 rounded-xl text-white text-xs font-bold transition-colors cursor-pointer"
-              style={{ background: "#ff2d55" }}
+              style={{ background: "#8b5cf6" }}
             >
               Coba Lagi
             </button>
@@ -573,7 +573,7 @@ export default function HentaiPlayPage({ onOpenSidebar }) {
               <div
                 className="py-24 text-center rounded-3xl p-8 max-w-md mx-auto flex flex-col items-center gap-4"
                 style={{
-                  background: "rgba(18, 18, 28, 0.5)",
+                  background: "rgb(var(--bg-1) / 0.85)",
                   border: "1px solid rgba(255, 255, 255, 0.06)",
                 }}
               >

@@ -44,7 +44,7 @@ const Porn3dxCard = ({ item, onClick }) => {
       transition={{ duration: 0.3 }}
       className="group flex flex-col h-full rounded-2xl overflow-hidden transition-all duration-300 cursor-pointer"
       style={{
-        background: 'rgba(14, 16, 26, 0.6)',
+        background: 'rgb(var(--bg-1) / 0.85)',
         backdropFilter: 'blur(16px)',
         border: '1px solid rgba(255, 255, 255, 0.06)',
       }}
@@ -86,7 +86,7 @@ const Porn3dxCard = ({ item, onClick }) => {
         )}
 
         {/* Gradient Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#07070c] via-transparent to-transparent opacity-75 group-hover:opacity-40 transition-opacity" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[rgb(0_0_0/0.8)] via-transparent to-transparent opacity-75 group-hover:opacity-40 transition-opacity" />
 
         {/* Type Badge */}
         <FavoriteButton
@@ -225,7 +225,7 @@ export default function Porn3dxPage({ onOpenSidebar }) {
   };
 
   return (
-    <div className="min-h-screen text-white pb-24 pt-6 md:pt-10 px-4 sm:px-6 md:px-8 relative overflow-hidden bg-[#07070c]">
+    <div className="min-h-screen text-white pb-24 pt-6 md:pt-10 px-4 sm:px-6 md:px-8 relative overflow-hidden bg-surface">
       {/* ── Background Aurora Glow ───────────────────────────────────── */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute top-[-10%] left-[-10%] w-[55vw] h-[55vw] rounded-full bg-violet-600/[0.06] blur-[160px]" />
@@ -358,7 +358,7 @@ export default function Porn3dxPage({ onOpenSidebar }) {
                 key={i}
                 className="rounded-2xl p-2.5 overflow-hidden flex flex-col gap-3"
                 style={{
-                  background: 'rgba(14, 16, 26, 0.5)',
+                  background: 'rgb(var(--bg-1) / 0.85)',
                   border: '1px solid rgba(255, 255, 255, 0.04)',
                 }}
               >
@@ -379,7 +379,7 @@ export default function Porn3dxPage({ onOpenSidebar }) {
             animate={{ opacity: 1, y: 0 }}
             className="max-w-2xl mx-auto my-12 rounded-3xl p-6 sm:p-8 text-center"
             style={{
-              background: 'rgba(18, 18, 28, 0.7)',
+              background: 'rgb(var(--bg-1) / 0.85)',
               backdropFilter: 'blur(20px)',
               border: '1px solid rgba(251, 191, 36, 0.25)',
               boxShadow: '0 20px 60px rgba(0, 0, 0, 0.6)',
@@ -420,8 +420,8 @@ export default function Porn3dxPage({ onOpenSidebar }) {
           <div
             className="py-24 text-center rounded-3xl p-8 max-w-md mx-auto flex flex-col items-center gap-4"
             style={{
-              background: 'rgba(18, 18, 28, 0.5)',
-              border: '1px solid rgba(255, 45, 85, 0.2)',
+              background: 'rgb(var(--bg-1) / 0.85)',
+              border: '1px solid rgba(139, 92, 246, 0.2)',
             }}
           >
             <AlertTriangle size={40} className="text-neon-red" />
@@ -429,7 +429,7 @@ export default function Porn3dxPage({ onOpenSidebar }) {
             <button
               onClick={fetchData}
               className="px-5 py-2.5 rounded-xl text-white text-xs font-bold transition-colors cursor-pointer"
-              style={{ background: '#ff2d55' }}
+              style={{ background: '#8b5cf6' }}
             >
               Coba Lagi
             </button>
@@ -443,7 +443,7 @@ export default function Porn3dxPage({ onOpenSidebar }) {
               <div
                 className="py-24 text-center rounded-3xl p-8 max-w-md mx-auto"
                 style={{
-                  background: 'rgba(14, 16, 26, 0.5)',
+                  background: 'rgb(var(--bg-1) / 0.85)',
                   border: '1px solid rgba(255, 255, 255, 0.06)',
                 }}
               >

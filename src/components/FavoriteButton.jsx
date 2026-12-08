@@ -28,13 +28,13 @@ export default function FavoriteButton({
         onClick={handleClick}
         aria-label={active ? "Hapus dari Favorit" : "Simpan ke Favorit"}
         title={active ? "Hapus dari Favorit" : "Simpan ke Favorit"}
-        className={`p-2 rounded-xl backdrop-blur-md transition-all duration-200 cursor-pointer z-10 ${
+        className={`p-2 rounded-xl backdrop-blur-md transition-all duration-200 active:scale-90 cursor-pointer z-10 ${
           active
-            ? "bg-rose-600/90 text-white shadow-lg shadow-rose-600/40 border border-rose-500/80 scale-105"
-            : "bg-black/60 hover:bg-black/85 text-gray-300 hover:text-white border border-white/10 hover:border-rose-500/40"
+            ? "bg-gradient-to-br from-violet-600 to-indigo-600 text-[#ffffff] shadow-accent border border-violet-400/50 scale-105"
+            : "bg-[rgb(0_0_0/0.55)] hover:bg-[rgb(0_0_0/0.78)] text-[#e2e3eb] hover:text-[#ffffff] border border-[rgb(255_255_255/0.14)]"
         } ${className}`}
       >
-        <Heart size={size} className={active ? "fill-white" : ""} />
+        <Heart size={size} className={active ? "fill-current" : ""} />
       </button>
     );
   }
@@ -46,14 +46,16 @@ export default function FavoriteButton({
         onClick={handleClick}
         aria-label={active ? "Hapus dari Favorit" : "Simpan ke Favorit"}
         title={active ? "Hapus dari Favorit" : "Simpan ke Favorit"}
-        className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl font-bold text-xs sm:text-sm transition-all duration-200 cursor-pointer shrink-0 shadow-lg ${
+        className={`inline-flex items-center gap-2 h-11 px-4 rounded-full font-semibold text-xs sm:text-sm transition-all duration-200 active:scale-95 cursor-pointer shrink-0 ${
           active
-            ? "bg-gradient-to-r from-rose-600 to-pink-600 text-white border border-rose-500 shadow-rose-600/40 scale-102"
-            : "glass-card text-gray-300 hover:text-white border border-white/10 hover:border-rose-500/40"
+            ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-[#ffffff] shadow-accent border border-violet-400/50"
+            : variant === "banner"
+              ? "bg-white/10 hover:bg-white/20 backdrop-blur-md text-white border border-white/15"
+              : "glass-card text-gray-300 hover:text-white border border-white/10 hover:border-accent/40"
         } ${className}`}
       >
-        <Heart size={size} className={active ? "fill-white" : ""} />
-        {showText && <span>{active ? "Tersimpan di Favorit" : "Simpan ke Favorit"}</span>}
+        <Heart size={size} className={active ? "fill-current" : ""} />
+        {showText && <span>{active ? "Tersimpan" : "Favorit"}</span>}
       </button>
     );
   }
@@ -65,14 +67,13 @@ export default function FavoriteButton({
       onClick={handleClick}
       aria-label={active ? "Hapus dari Favorit" : "Simpan ke Favorit"}
       title={active ? "Hapus dari Favorit" : "Simpan ke Favorit"}
-      className={`p-2.5 rounded-2xl transition-all cursor-pointer shrink-0 ${
+      className={`p-2.5 rounded-xl transition-all active:scale-90 cursor-pointer shrink-0 ${
         active
-          ? "bg-gradient-to-r from-rose-600 to-pink-600 text-white shadow-lg shadow-rose-600/40 border border-rose-500"
-          : "glass-card text-gray-400 hover:text-white border border-white/10 hover:border-rose-500/40"
+          ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-[#ffffff] shadow-accent border border-violet-400/50"
+          : "glass-card text-gray-400 hover:text-white hover:border-accent/40"
       } ${className}`}
     >
-      <Heart size={size} className={active ? "fill-white" : ""} />
+      <Heart size={size} className={active ? "fill-current" : ""} />
     </button>
   );
 }
-

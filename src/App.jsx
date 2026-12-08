@@ -8,14 +8,17 @@ import {
   Navigate
 } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
-import { Menu, Search, Zap, Loader2 } from "lucide-react";
+import { Search } from "lucide-react";
+import { Link } from "react-router-dom";
 import GlobalSearchModal from "./components/GlobalSearchModal";
 import Sidebar from "./components/Sidebar";
 import MobileBottomNav from "./components/MobileBottomNav";
 import CamouflageOverlay from "./components/CamouflageOverlay";
+import ThemeToggle from "./components/ThemeToggle";
 
 import { PortalProvider, usePortalMode } from "./context/PortalContext";
 import { VaultProvider } from "./context/VaultContext";
+import { ThemeProvider } from "./context/ThemeContext";
 
 const Home = lazy(() => import("./pages/Home"));
 const CreatorPosts = lazy(() => import("./pages/CreatorPosts"));
@@ -49,9 +52,18 @@ const JavtifulDetailPage = lazy(() => import("./pages/JavtifulDetailPage"));
 const ReelsPage = lazy(() => import("./pages/ReelsPage"));
 
 const PageLoader = () => (
-  <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-gray-400">
-    <Loader2 size={28} className="text-[#ff2d55] animate-spin" />
-    <span className="text-xs font-mono tracking-widest uppercase">Memuat Halaman...</span>
+  <div className="max-w-7xl mx-auto px-4 sm:px-8 pt-6 md:pt-10 pb-24" aria-busy="true" aria-label="Memuat halaman">
+    <div className="skeleton h-8 w-48 rounded-xl mb-3" />
+    <div className="skeleton h-4 w-72 max-w-full rounded-lg mb-8" />
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+      {Array.from({ length: 10 }).map((_, i) => (
+        <div key={i} className="space-y-2.5">
+          <div className="skeleton aspect-[3/4] rounded-2xl" />
+          <div className="skeleton h-3 w-4/5 rounded-md" />
+          <div className="skeleton h-3 w-1/2 rounded-md" />
+        </div>
+      ))}
+    </div>
   </div>
 );
 
@@ -86,7 +98,7 @@ const ScrollToTop = () => {
   return null;
 };
 
-const AnimatedRoutes = ({ onOpenSidebar }) => {
+const AnimatedRoutes = ({ onOpenSidebar, onOpenSearch }) => {
   const location = useLocation();
 
   return (
@@ -97,7 +109,7 @@ const AnimatedRoutes = ({ onOpenSidebar }) => {
           <Routes location={location} key={location.pathname}>
         <Route
           path="/"
-          element={<Home onOpenSidebar={onOpenSidebar} />}
+          element={<Home onOpenSidebar={onOpenSidebar} onOpenSearch={onOpenSearch} />}
         />
         <Route path="/creator/:service/:id" element={<CreatorPosts />} />
         
@@ -210,19 +222,21 @@ function App() {
 
   return (
     <Router>
-      <PortalProvider>
-        <VaultProvider>
-          <CamouflageOverlay />
-          <AppContent
-            isSidebarOpen={isSidebarOpen}
-            setIsSidebarOpen={setIsSidebarOpen}
-            onOpenSidebar={onOpenSidebar}
-            onOpenSearch={onOpenSearch}
-            isGlobalSearchOpen={isGlobalSearchOpen}
-            onCloseSearch={onCloseSearch}
-          />
-        </VaultProvider>
-      </PortalProvider>
+      <ThemeProvider>
+        <PortalProvider>
+          <VaultProvider>
+            <CamouflageOverlay />
+            <AppContent
+              isSidebarOpen={isSidebarOpen}
+              setIsSidebarOpen={setIsSidebarOpen}
+              onOpenSidebar={onOpenSidebar}
+              onOpenSearch={onOpenSearch}
+              isGlobalSearchOpen={isGlobalSearchOpen}
+              onCloseSearch={onCloseSearch}
+            />
+          </VaultProvider>
+        </PortalProvider>
+      </ThemeProvider>
     </Router>
   );
 }
@@ -231,42 +245,46 @@ function App() {
 function AppContent({ isSidebarOpen, setIsSidebarOpen, onOpenSidebar, onOpenSearch, isGlobalSearchOpen, onCloseSearch }) {
   const { isReaderOpen } = usePortalMode();
 
-  const neon = '#ff2d55';
-  const neonSecondary = '#ffb347';
-
   const location = useLocation();
   const isReaderRoute = location.pathname.startsWith('/doujin/chapter') || isReaderOpen;
 
+  // Top bar HP: sembunyi saat scroll ke bawah, muncul saat scroll ke atas
+  const [hideTopBar, setHideTopBar] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    let lastY = window.scrollY;
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        const y = window.scrollY;
+        setScrolled(y > 8);
+        if (Math.abs(y - lastY) > 6) {
+          setHideTopBar(y > lastY && y > 120);
+          lastY = y;
+        }
+        ticking = false;
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    setHideTopBar(false);
+  }, [location.pathname]);
+
   return (
-    <div className="min-h-screen text-white relative bg-surface noise-overlay">
-      {/* ── Global Ambient Background Orbs & Cyber Auroras ─────────── */}
-      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden transition-all duration-1000 transform-gpu">
-        {/* Mobile: Ultra-lightweight zero-blur gradient (0% GPU overhead) */}
+    <div className="min-h-screen text-white relative bg-surface">
+      {/* ── Ambient background (ringan, statis) ─────────────────────── */}
+      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden" aria-hidden="true">
         <div
-          className="md:hidden absolute inset-0 opacity-20 pointer-events-none"
+          className="absolute inset-x-0 top-0 h-[520px]"
           style={{
-            background: 'radial-gradient(circle at 50% 10%, #ff2d55 0%, #ff6b35 35%, transparent 70%)',
+            background:
+              'radial-gradient(60% 60% at 15% 0%, rgb(var(--accent) / 0.10) 0%, transparent 70%), radial-gradient(50% 50% at 90% 10%, rgb(var(--accent-2) / 0.08) 0%, transparent 70%)',
           }}
-        />
-
-        {/* Desktop: Rich multi-layer ambient blur orbs */}
-        <div className="hidden md:block absolute inset-0 pointer-events-none">
-          <div
-            className="absolute -top-[10%] left-[10%] w-[60%] h-[55%] rounded-full blur-[140px] opacity-[0.26] pointer-events-none"
-            style={{ background: 'radial-gradient(circle, #ff2d55 0%, #ff6b35 50%, transparent 80%)' }}
-          />
-          <div
-            className="absolute top-[25%] -right-[10%] w-[55%] h-[55%] rounded-full blur-[160px] opacity-[0.20] pointer-events-none"
-            style={{ background: 'radial-gradient(circle, #ff375f 0%, #7c4dff 50%, transparent 80%)' }}
-          />
-          <div
-            className="absolute -bottom-[10%] left-[25%] w-[50%] h-[50%] rounded-full blur-[150px] opacity-[0.18] pointer-events-none"
-            style={{ background: 'radial-gradient(circle, #ff6b35 0%, #ff2d55 50%, transparent 80%)' }}
-          />
-        </div>
-
-        <div
-          className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent pointer-events-none"
         />
       </div>
 
@@ -280,55 +298,43 @@ function AppContent({ isSidebarOpen, setIsSidebarOpen, onOpenSidebar, onOpenSear
           />
         )}
 
-        <main className={`flex-1 ${isReaderRoute ? 'pl-0 pb-0' : 'md:pl-72 pb-20 md:pb-0'} min-h-screen transition-all duration-300 w-full overflow-x-clip`}>
-          {/* ── Mobile Top Bar (Hidden on reader routes) ──────────── */}
+        <main className={`flex-1 ${isReaderRoute ? 'pl-0 pb-0' : 'md:pl-64 pb-24 md:pb-0'} min-h-screen w-full overflow-x-clip`}>
+          {/* ── Mobile Top Bar ───────────────────────────────────── */}
           {!isReaderRoute && (
-            <div className="md:hidden sticky top-0 z-40 px-4 py-3 flex items-center justify-between"
-              style={{
-                background: 'rgba(8,8,12,0.92)',
-                backdropFilter: 'blur(12px)',
-                WebkitBackdropFilter: 'blur(12px)',
-                borderBottom: '1px solid rgba(255,255,255,0.05)',
-                boxShadow: '0 4px 20px rgba(0,0,0,0.4)',
-              }}
+            <header
+              className={`md:hidden sticky top-0 z-40 px-4 h-14 flex items-center justify-between transition-all duration-300 ${
+                hideTopBar ? '-translate-y-full' : 'translate-y-0'
+              } ${
+                scrolled
+                  ? 'bg-surface/85 backdrop-blur-xl border-b border-white/[0.06] shadow-soft'
+                  : 'bg-surface/60 backdrop-blur-md border-b border-transparent'
+              }`}
             >
-              <button
-                onClick={onOpenSidebar}
-                className="p-2 bg-white/[0.04] hover:bg-white/[0.08] active:bg-white/[0.12] border border-white/[0.06] rounded-xl text-white transition-all flex items-center justify-center cursor-pointer"
-                aria-label="Open Menu"
-              >
-                <Menu size={20} style={{ color: neon }} />
-              </button>
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg flex items-center justify-center"
-                  style={{
-                    background: `${neon}15`,
-                    border: `1px solid ${neon}25`,
-                  }}
-                >
-                  <Zap size={14} style={{ color: neon }} />
-                </div>
-                <span className="font-display font-black text-base bg-clip-text text-transparent tracking-tight transition-all duration-500"
-                  style={{
-                    backgroundImage: `linear-gradient(135deg, ${neon}, ${neonSecondary})`,
-                  }}
-                >
-                  ApiCos
+              <Link to="/" className="flex items-center gap-2.5 active:scale-95 transition-transform">
+                <img
+                  src="/icon-192x192.png"
+                  alt="ApiCos"
+                  className="w-8 h-8 rounded-[10px] object-cover ring-1 ring-white/10"
+                />
+                <span className="font-display font-extrabold text-[17px] tracking-tight text-white">
+                  Api<span className="text-accent-gradient">Cos</span>
                 </span>
+              </Link>
+              <div className="flex items-center gap-2">
+                <ThemeToggle />
+                <button
+                  onClick={onOpenSearch}
+                  className="icon-btn"
+                  aria-label="Cari di semua platform"
+                  title="Pencarian Cepat"
+                >
+                  <Search size={18} />
+                </button>
               </div>
-              <button
-                onClick={onOpenSearch}
-                className="p-2 bg-white/[0.04] hover:bg-white/[0.08] active:bg-white/[0.12] border border-white/[0.06] rounded-xl transition-all flex items-center justify-center cursor-pointer"
-                style={{ color: neon }}
-                aria-label="Cari di semua platform"
-                title="Pencarian Cepat"
-              >
-                <Search size={18} />
-              </button>
-            </div>
+            </header>
           )}
 
-          <AnimatedRoutes onOpenSidebar={onOpenSidebar} />
+          <AnimatedRoutes onOpenSidebar={onOpenSidebar} onOpenSearch={onOpenSearch} />
         </main>
       </div>
 

@@ -124,8 +124,8 @@ export default function VaultPinGate({ children, title = "Menu Pribadi" }) {
 
   if (loadingStatus) {
     return (
-      <div className="min-h-screen bg-[#07070c] flex flex-col items-center justify-center text-white gap-3">
-        <Loader2 size={32} className="text-cyan-400 animate-spin" />
+      <div className="min-h-screen bg-surface flex flex-col items-center justify-center text-white gap-3">
+        <Loader2 size={32} className="text-accent animate-spin" />
         <p className="text-xs text-gray-400 font-mono uppercase tracking-widest">
           Memeriksa Keamanan Vault...
         </p>
@@ -141,17 +141,17 @@ export default function VaultPinGate({ children, title = "Menu Pribadi" }) {
   const digits = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
   return (
-    <div className="min-h-screen bg-[#07070c] text-white flex items-center justify-center p-4 pb-24 relative overflow-hidden">
-      {/* Background Aurora */}
+    <div className="min-h-screen bg-surface text-white flex items-center justify-center p-4 pb-24 relative overflow-hidden">
+      {/* Background Accent */}
       <div className="fixed inset-0 pointer-events-none z-0">
-        <div className="absolute top-[-10%] left-[-10%] w-[55vw] h-[55vw] rounded-full bg-rose-600/[0.06] blur-[150px]" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[50vw] h-[50vw] rounded-full bg-cyan-600/[0.06] blur-[150px]" />
+        <div className="absolute top-[-10%] left-[-10%] w-[55vw] h-[55vw] rounded-full bg-violet-500/[0.07] blur-[150px]" />
+        <div className="absolute bottom-[-10%] right-[-10%] w-[50vw] h-[50vw] rounded-full bg-indigo-500/[0.07] blur-[150px]" />
       </div>
 
       <motion.div
         initial={{ opacity: 0, y: 16, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        className="relative z-10 w-full max-w-sm rounded-3xl p-6 sm:p-7 bg-[#0d101a]/90 backdrop-blur-xl border border-white/10 shadow-2xl"
+        className="relative z-10 w-full max-w-sm rounded-3xl p-6 sm:p-7 bg-surface-50/95 backdrop-blur-xl border border-white/[0.08] shadow-lift"
       >
         {/* Top Action: Stealth Button */}
         <div className="flex items-center justify-between mb-4">
@@ -339,11 +339,11 @@ export function ChangePinModal({ isOpen, onClose, onSuccess }) {
 
   return (
     <div
-      className="fixed inset-0 z-[120] bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
+      className="fixed inset-0 z-[120] bg-[rgb(0_0_0/0.6)] backdrop-blur-md flex items-center justify-center p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-sm rounded-3xl p-6 bg-[#0d101a] border border-white/10 shadow-2xl space-y-4 text-white"
+        className="w-full max-w-sm rounded-3xl p-6 bg-surface-50 border border-white/[0.08] shadow-lift space-y-4 text-white"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">

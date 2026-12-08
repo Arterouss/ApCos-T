@@ -275,7 +275,7 @@ export default function DoujinReaderPage() {
   }
 
   return (
-    <div className="min-h-screen text-white bg-[#030305] flex flex-col select-none relative">
+    <div className="theme-dark min-h-screen text-white bg-[#030305] flex flex-col select-none relative">
       {/* ── Top Floating Reader Header (Auto-hides on scroll, tap to toggle) ── */}
       <header
         className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${

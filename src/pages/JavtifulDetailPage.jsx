@@ -186,7 +186,7 @@ export default function JavtifulDetailPage() {
 
           {/* Mobile Ergonomic Controls + Quality Switcher */}
           {activeStream && (
-            <div className="px-3 py-2.5 sm:px-5 sm:py-3 bg-[#0e101a] border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+            <div className="px-3 py-2.5 sm:px-5 sm:py-3 bg-surface-50 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 sm:gap-2">
                 <button
                   type="button"

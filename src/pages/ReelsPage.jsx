@@ -690,7 +690,7 @@ export default function ReelsPage() {
   };
 
   return (
-    <div className="relative w-full h-[100dvh] bg-black text-white overflow-hidden">
+    <div className="theme-dark relative w-full h-[100dvh] bg-black text-white overflow-hidden">
       {/* Top Floating Header */}
       <div className="fixed top-0 inset-x-0 z-40 px-3 py-3 sm:px-6 bg-gradient-to-b from-black/90 via-black/50 to-transparent pointer-events-none">
         <div className="max-w-5xl mx-auto flex flex-col gap-2.5 pointer-events-auto">
