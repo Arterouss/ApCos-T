@@ -2,12 +2,24 @@ import React, { useEffect, useState } from "react";
 import { X, Play, Loader2, Tag, Heart } from "lucide-react";
 import { useRule34Video } from "../../hooks/useRule34Video";
 import { useFavorites } from "../../hooks/useFavorites";
+import { useBodyScrollLock } from "../../hooks/useBodyScrollLock";
 
 export default function Rule34VideoViewer({ video, onClose }) {
   const { getVideoDetail } = useRule34Video();
   const { isFavorite, toggleFavorite } = useFavorites();
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  useBodyScrollLock(Boolean(video));
+
+  useEffect(() => {
+    if (!video) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") onClose?.();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [video, onClose]);
 
   useEffect(() => {
     let isMounted = true;
@@ -23,27 +35,35 @@ export default function Rule34VideoViewer({ video, onClose }) {
     };
     
     fetchDetail();
-    
-    // Prevent body scroll
-    document.body.style.overflow = "hidden";
-    
+
     return () => {
       isMounted = false;
-      document.body.style.overflow = "auto";
     };
   }, [video, getVideoDetail]);
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 backdrop-blur-sm p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Pemutar video Rule34"
+      onClick={onClose}
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 backdrop-blur-sm p-4 overscroll-contain"
+    >
       {/* Close Button */}
       <button
+        type="button"
         onClick={onClose}
-        className="absolute top-4 right-4 p-2 bg-white/10 hover:bg-red-500/80 text-white rounded-full backdrop-blur-md transition-all z-50"
+        aria-label="Tutup"
+        title="Tutup (Esc)"
+        className="absolute top-4 right-4 p-2 bg-white/10 hover:bg-red-500/80 text-white rounded-full backdrop-blur-md transition-all z-50 cursor-pointer"
       >
         <X size={24} />
       </button>
 
-      <div className="w-full max-w-5xl bg-neutral-900 rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-5xl bg-neutral-900 rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]"
+      >
         {/* Header */}
         <div className="p-4 border-b border-white/10 shrink-0 flex items-center justify-between gap-4">
           <h2 className="text-xl md:text-2xl font-bold text-white line-clamp-1">
@@ -99,7 +119,7 @@ export default function Rule34VideoViewer({ video, onClose }) {
         </div>
 
         {/* Tags & Info Area */}
-        <div className="p-4 overflow-y-auto custom-scrollbar">
+        <div className="p-4 overflow-y-auto overscroll-contain custom-scrollbar">
           {!loading && detail && detail.tags && detail.tags.length > 0 && (
             <div className="flex flex-wrap gap-2">
               <div className="w-full flex items-center gap-2 text-gray-400 mb-2">

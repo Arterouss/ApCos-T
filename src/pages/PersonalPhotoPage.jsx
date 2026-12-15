@@ -22,6 +22,7 @@ import { downloadMedia, getSafeFilename } from "../utils/downloadHelper";
 import { useVault } from "../context/VaultContext";
 import VaultPinGate, { ChangePinModal } from "../components/VaultPinGate";
 import { usePersistentState, useScrollRestoration } from "../hooks/usePersistentState";
+import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 
 const HIDDEN_KEY = "apicos_hidden_photos";
 
@@ -69,6 +70,8 @@ function PersonalPhotoVault() {
     selectedIndex !== null && filteredPhotos[selectedIndex]
       ? filteredPhotos[selectedIndex]
       : null;
+
+  useBodyScrollLock(Boolean(selectedPhoto));
 
   const hasPrev = selectedIndex !== null && selectedIndex > 0;
   const hasNext = selectedIndex !== null && selectedIndex < filteredPhotos.length - 1;
@@ -254,7 +257,10 @@ function PersonalPhotoVault() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-xl flex flex-col items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Penampil foto pribadi"
+            className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-xl flex flex-col items-center justify-center p-4 overscroll-contain touch-none"
             onClick={() => setSelectedIndex(null)}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
@@ -288,7 +294,8 @@ function PersonalPhotoVault() {
                   type="button"
                   className="p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
                   onClick={() => setSelectedIndex(null)}
-                  title="Tutup"
+                  aria-label="Tutup"
+                  title="Tutup (Esc)"
                 >
                   <X size={20} />
                 </button>

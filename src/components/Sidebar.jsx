@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { motion, AnimatePresence, LayoutGroup } from "framer-motion";
+import React, { useState, useEffect, useRef } from "react";
+import { motion, AnimatePresence, LayoutGroup, useDragControls } from "framer-motion";
 import { Link, useLocation } from "react-router-dom";
 import {
   X,
@@ -13,6 +13,7 @@ import {
   PanelLeftClose,
 } from "lucide-react";
 import { useVault } from "../context/VaultContext";
+import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 import ThemeToggle from "./ThemeToggle";
 import { NAV_CATEGORIES, isPathActive } from "../constants/navigation";
 
@@ -55,40 +56,54 @@ const ExpandedNavItem = ({ to, icon: Icon, label, active, onClick, trailing }) =
 );
 
 // ── Compact Rail Item (Tablet Compact Sidebar & Desktop Collapsed Rail) ─
-const CompactRailItem = ({ to, icon: Icon, label, active, badge, locked }) => (
-  <Link
-    to={to}
-    aria-label={label}
-    aria-current={active ? "page" : undefined}
-    className={`group relative flex items-center justify-center w-11 h-11 mx-auto rounded-2xl transition-all duration-200 ${
-      active
-        ? "bg-accent/[0.16] text-accent-soft border border-accent/30 shadow-soft"
-        : "text-gray-400 hover:text-white hover:bg-white/[0.06] border border-transparent"
-    }`}
-  >
-    {active && (
-      <span className="absolute -left-2.5 top-3 bottom-3 w-1 rounded-r-full bg-accent" />
-    )}
-    <Icon size={19} strokeWidth={active ? 2.3 : 1.9} className="transition-transform duration-200 group-hover:scale-110" />
-    {locked && (
-      <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-amber-400" />
-    )}
-    {!locked && badge && (
-      <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-accent" />
-    )}
+const CompactRailItem = ({ to, icon: Icon, label, active, badge, locked, onTooltip }) => {
+  const showTip = (e) => {
+    if (typeof window !== "undefined" && !window.matchMedia("(hover: hover)").matches) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    onTooltip?.({ label, top: rect.top + rect.height / 2 });
+  };
 
-    {/* Floating Tooltip on Hover */}
-    <span
-      role="tooltip"
-      className="pointer-events-none fixed left-[84px] px-2.5 py-1.5 rounded-xl bg-surface-50 border border-white/[0.1] shadow-lift text-xs font-semibold text-white whitespace-nowrap opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-150 z-50"
+  return (
+    <Link
+      to={to}
+      aria-label={label}
+      aria-current={active ? "page" : undefined}
+      onMouseEnter={showTip}
+      onFocus={showTip}
+      onMouseLeave={() => onTooltip?.(null)}
+      onBlur={() => onTooltip?.(null)}
+      className={`group relative flex items-center justify-center w-11 h-11 mx-auto rounded-2xl transition-all duration-200 ${
+        active
+          ? "bg-accent/[0.16] text-accent-soft border border-accent/30 shadow-soft"
+          : "text-gray-400 hover:text-white hover:bg-white/[0.06] border border-transparent"
+      }`}
     >
-      {label}
-    </span>
-  </Link>
-);
+      {active && (
+        <span className="absolute -left-2.5 top-3 bottom-3 w-1 rounded-r-full bg-accent" />
+      )}
+      <Icon
+        size={19}
+        strokeWidth={active ? 2.3 : 1.9}
+        className="transition-transform duration-200 group-hover:scale-110"
+      />
+      {locked && (
+        <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-amber-400" />
+      )}
+      {!locked && badge && (
+        <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-accent" />
+      )}
+    </Link>
+  );
+};
 
 // ── Full Expanded Sidebar Content ───────────────────────────────────────
-const ExpandedSidebarContent = ({ onClose, location, onOpenSearch, onToggleRail, showCollapseBtn }) => {
+const ExpandedSidebarContent = ({
+  onClose,
+  location,
+  onOpenSearch,
+  onToggleRail,
+  showCollapseBtn,
+}) => {
   const { isUnlocked, lockVault, activateCamouflage } = useVault();
 
   const [collapsed, setCollapsed] = useState(() => {
@@ -146,7 +161,7 @@ const ExpandedSidebarContent = ({ onClose, location, onOpenSearch, onToggleRail,
               type="button"
               onClick={onToggleRail}
               className="icon-btn w-8 h-8 rounded-xl"
-              title="Ciutkan sidebar"
+              title="Ciutkan sidebar (Ctrl+B)"
               aria-label="Ciutkan sidebar"
             >
               <PanelLeftClose size={16} />
@@ -179,7 +194,10 @@ const ExpandedSidebarContent = ({ onClose, location, onOpenSearch, onToggleRail,
         </button>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-3.5 pb-4 scrollbar-none" aria-label="Menu utama">
+      <nav
+        className="flex-1 overflow-y-auto overscroll-contain px-3.5 pb-4 scrollbar-none"
+        aria-label="Menu utama"
+      >
         <ExpandedNavItem
           to="/"
           icon={Home}
@@ -282,9 +300,14 @@ const ExpandedSidebarContent = ({ onClose, location, onOpenSearch, onToggleRail,
 // ── Compact Icon Rail Sidebar (Tablet Default & Desktop Collapsed) ──────
 const CompactSidebarContent = ({ location, onOpenSearch, onExpand }) => {
   const { isUnlocked, activateCamouflage } = useVault();
+  const [tooltip, setTooltip] = useState(null);
+
+  useEffect(() => {
+    setTooltip(null);
+  }, [location.pathname]);
 
   return (
-    <div className="flex flex-col items-center h-full bg-surface-50 border-r border-white/[0.06] py-4 px-2">
+    <div className="relative flex flex-col items-center h-full bg-surface-50 border-r border-white/[0.06] py-4 px-2">
       {/* Brand Mark */}
       <Link
         to="/"
@@ -306,12 +329,17 @@ const CompactSidebarContent = ({ location, onOpenSearch, onExpand }) => {
       </button>
 
       {/* Scrollable Compact Destinations */}
-      <nav className="flex-1 w-full overflow-y-auto scrollbar-none space-y-1 py-1" aria-label="Menu ringkas">
+      <nav
+        onScroll={() => setTooltip(null)}
+        className="flex-1 w-full overflow-y-auto overscroll-contain scrollbar-none space-y-1 py-1"
+        aria-label="Menu ringkas"
+      >
         <CompactRailItem
           to="/"
           icon={Home}
           label="Beranda"
           active={location.pathname === "/"}
+          onTooltip={setTooltip}
         />
 
         {NAV_CATEGORIES.map((category) => (
@@ -326,6 +354,7 @@ const CompactSidebarContent = ({ location, onOpenSearch, onExpand }) => {
                 active={isPathActive(location.pathname, item.path)}
                 badge={item.badge}
                 locked={item.private && !isUnlocked}
+                onTooltip={setTooltip}
               />
             ))}
           </div>
@@ -349,13 +378,24 @@ const CompactSidebarContent = ({ location, onOpenSearch, onExpand }) => {
             type="button"
             onClick={onExpand}
             className="icon-btn w-10 h-10 rounded-xl text-accent-soft border-accent/25 bg-accent/10"
-            title="Perluas sidebar"
+            title="Perluas sidebar (Ctrl+B)"
             aria-label="Perluas sidebar"
           >
             <PanelLeftOpen size={17} />
           </button>
         )}
       </div>
+
+      {/* Single Fixed Floating Tooltip (never clipped by overflow-y-auto, desktop hover only) */}
+      {tooltip && (
+        <div
+          role="tooltip"
+          style={{ top: `${tooltip.top}px` }}
+          className="pointer-events-none fixed left-[84px] -translate-y-1/2 px-3 py-1.5 rounded-xl bg-surface-50 border border-white/[0.12] shadow-lift text-xs font-semibold text-white whitespace-nowrap z-50"
+        >
+          {tooltip.label}
+        </div>
+      )}
     </div>
   );
 };
@@ -363,26 +403,43 @@ const CompactSidebarContent = ({ location, onOpenSearch, onExpand }) => {
 // ── Mobile Visual Rounded Card Menu Sheet (< md) ────────────────────────
 const MobileMenuSheet = ({ location, onClose, onOpenSearch }) => {
   const { isUnlocked, lockVault, activateCamouflage } = useVault();
+  const dragControls = useDragControls();
+  const closeBtnRef = useRef(null);
+
+  useEffect(() => {
+    closeBtnRef.current?.focus({ preventScroll: true });
+  }, []);
 
   return (
     <motion.div
       key="mobile-sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Semua Portal ApiCos"
       initial={{ y: "100%" }}
       animate={{ y: 0 }}
       exit={{ y: "100%" }}
       transition={{ type: "spring", stiffness: 380, damping: 36 }}
       drag="y"
+      dragControls={dragControls}
+      dragListener={false}
       dragConstraints={{ top: 0, bottom: 0 }}
       dragElastic={{ top: 0, bottom: 0.45 }}
       onDragEnd={(_, info) => {
-        if (info.offset.y > 100 || info.velocity.y > 500) onClose?.();
+        if (info.offset.y > 90 || info.velocity.y > 450) onClose?.();
       }}
-      className="fixed inset-x-0 bottom-0 z-[60] max-h-[86dvh] flex flex-col rounded-t-3xl bg-surface-50 border-t border-white/[0.1] shadow-2xl overflow-hidden"
-      style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom, 1rem))" }}
+      className="fixed inset-x-0 bottom-0 z-[60] max-h-[85dvh] flex flex-col rounded-t-3xl bg-surface-50 border-t border-white/[0.1] shadow-2xl overflow-hidden"
     >
-      {/* Drag Handle & Sheet Header */}
-      <div className="px-4 pt-2.5 pb-3 border-b border-white/[0.06] shrink-0">
-        <div className="w-10 h-1 rounded-full bg-white/20 mx-auto mb-3" />
+      {/* Drag Handle & Sheet Header (hanya area atas ini yang memicu swipe tutup) */}
+      <div className="px-4 pt-2 pb-3 border-b border-white/[0.06] shrink-0">
+        <div
+          onPointerDown={(e) => dragControls.start(e)}
+          className="py-2 -mt-1 cursor-grab active:cursor-grabbing touch-none flex justify-center"
+          aria-hidden="true"
+        >
+          <div className="w-11 h-1.5 rounded-full bg-white/25" />
+        </div>
+
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <img
@@ -394,16 +451,17 @@ const MobileMenuSheet = ({ location, onClose, onOpenSearch }) => {
               <h2 className="font-display font-extrabold text-sm text-white leading-tight">
                 Semua Portal ApiCos
               </h2>
-              <p className="text-[11px] text-gray-500">Pilih kategori konten atau pengaturan</p>
+              <p className="text-[11px] text-gray-500">Geser pegangan ke bawah untuk menutup</p>
             </div>
           </div>
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={onClose}
-            className="icon-btn w-8 h-8 rounded-xl"
+            className="icon-btn w-9 h-9 rounded-xl"
             aria-label="Tutup menu"
           >
-            <X size={16} />
+            <X size={17} />
           </button>
         </div>
 
@@ -444,8 +502,14 @@ const MobileMenuSheet = ({ location, onClose, onOpenSearch }) => {
         </div>
       </div>
 
-      {/* Scrollable Rounded Card Grid */}
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5 scrollbar-none">
+      {/* Scrollable Rounded Card Grid (terisolasi dari halaman belakang!) */}
+      <div
+        className="flex-1 overflow-y-auto overscroll-contain touch-pan-y px-4 pt-4 space-y-5 scrollbar-none"
+        style={{
+          WebkitOverflowScrolling: "touch",
+          paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom, 0px))",
+        }}
+      >
         {NAV_CATEGORIES.map((category) => (
           <div key={category.id}>
             <h3 className="text-[11px] font-bold uppercase tracking-[0.12em] text-gray-500 mb-2.5 px-0.5">
@@ -460,6 +524,7 @@ const MobileMenuSheet = ({ location, onClose, onOpenSearch }) => {
                     key={item.path}
                     to={item.path}
                     onClick={onClose}
+                    aria-current={active ? "page" : undefined}
                     className={`group flex items-center gap-3 p-3 rounded-2xl border transition-all active:scale-[0.97] ${
                       active
                         ? "bg-accent/[0.14] border-accent/40 shadow-soft"
@@ -511,6 +576,9 @@ const Sidebar = ({
 }) => {
   const location = useLocation();
 
+  // Kunci scroll halaman di belakang saat menu mobile / tablet drawer terbuka
+  useBodyScrollLock(isOpen);
+
   useEffect(() => {
     if (!isOpen) return;
     const onKey = (e) => e.key === "Escape" && onClose?.();
@@ -531,7 +599,8 @@ const Sidebar = ({
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 onClick={onClose}
-                className="fixed inset-0 z-50 bg-[rgb(0_0_0/0.6)] backdrop-blur-sm"
+                aria-hidden="true"
+                className="fixed inset-0 z-50 bg-[rgb(0_0_0/0.6)] backdrop-blur-sm touch-none"
               />
               <MobileMenuSheet
                 location={location}
@@ -554,10 +623,14 @@ const Sidebar = ({
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 onClick={onClose}
-                className="fixed inset-0 z-50 bg-[rgb(0_0_0/0.55)] backdrop-blur-sm"
+                aria-hidden="true"
+                className="fixed inset-0 z-50 bg-[rgb(0_0_0/0.55)] backdrop-blur-sm touch-none"
               />
               <motion.div
                 key="tablet-drawer"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Menu Navigasi"
                 initial={{ x: "-100%" }}
                 animate={{ x: 0 }}
                 exit={{ x: "-100%" }}

@@ -34,6 +34,7 @@ import { useVault } from "../context/VaultContext";
 import { usePortalMode } from "../context/PortalContext";
 import VaultPinGate, { ChangePinModal } from "../components/VaultPinGate";
 import { usePersistentState, useScrollRestoration } from "../hooks/usePersistentState";
+import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 
 const STORAGE_KEY = "apicos_drive_folder_links";
 const PROGRESS_KEY = "apicos_drive_progress";
@@ -114,6 +115,8 @@ function PersonalVideoVault() {
 
   const videoRef = useRef(null);
   const lastSavedSecRef = useRef(0);
+
+  useBodyScrollLock(Boolean(playingVideo || showManageModal));
 
   // Sync bottom nav visibility with active player on mobile
   useEffect(() => {
@@ -378,7 +381,10 @@ function PersonalVideoVault() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[100] flex items-start md:items-center justify-center sm:p-4 md:p-6 bg-black/95 backdrop-blur-xl overflow-y-auto"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Pemutar video pribadi"
+              className="fixed inset-0 z-[100] flex items-start md:items-center justify-center sm:p-4 md:p-6 bg-black/95 backdrop-blur-xl overflow-y-auto overscroll-contain"
               onClick={() => setPlayingVideo(null)}
             >
               <motion.div
@@ -458,6 +464,7 @@ function PersonalVideoVault() {
                       <button
                         type="button"
                         onClick={() => setPlayingVideo(null)}
+                        aria-label="Tutup"
                         className="p-2 rounded-xl bg-white/10 hover:bg-rose-600 text-white transition-all active:scale-95 cursor-pointer"
                         title="Tutup (Esc)"
                       >
@@ -731,14 +738,17 @@ function PersonalVideoVault() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-md"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Kelola folder Google Drive"
+              className="fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-md overscroll-contain"
               onClick={() => setShowManageModal(false)}
             >
               <motion.div
                 initial={{ scale: 0.95, opacity: 0, y: 15 }}
                 animate={{ scale: 1, opacity: 1, y: 0 }}
                 exit={{ scale: 0.95, opacity: 0, y: 15 }}
-                className="w-full max-w-xl bg-neutral-900 border border-white/10 rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4"
+                className="w-full max-w-xl max-h-[90vh] overflow-y-auto overscroll-contain bg-neutral-900 border border-white/10 rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4"
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="flex items-center justify-between border-b border-white/10 pb-4">
@@ -757,7 +767,8 @@ function PersonalVideoVault() {
                   </div>
                   <button
                     onClick={() => setShowManageModal(false)}
-                    className="p-1.5 text-gray-400 hover:text-white rounded-lg hover:bg-white/10"
+                    aria-label="Tutup"
+                    className="p-1.5 text-gray-400 hover:text-white rounded-lg hover:bg-white/10 cursor-pointer"
                   >
                     <X size={18} />
                   </button>

@@ -4,6 +4,7 @@ import { X, BookOpen, CheckCircle2, SkipForward, ChevronLeft, ChevronRight, Maxi
 import { fetchNhentaiDetail } from "../../services/nhentaiService";
 import { usePortalMode } from "../../context/PortalContext";
 import FavoriteButton from "../FavoriteButton";
+import { useBodyScrollLock } from "../../hooks/useBodyScrollLock";
 
 const AUTO_ADVANCE_SECONDS = 5;
 
@@ -71,9 +72,10 @@ export default function NhentaiViewer({ gallery, galleries = [], currentIdx = -1
     onNavigate(g, idx);
   }, [onNavigate]);
 
+  useBodyScrollLock(true);
+
   // Load detail
   useEffect(() => {
-    document.body.style.overflow = "hidden";
     setDetail(null);
     setLoading(true);
     setError(null);
@@ -85,8 +87,6 @@ export default function NhentaiViewer({ gallery, galleries = [], currentIdx = -1
       .then(d => setDetail(d))
       .catch(() => setError("Gagal memuat detail manga"))
       .finally(() => setLoading(false));
-
-    return () => { document.body.style.overflow = "auto"; };
   }, [gallery.id]);
 
   // Keyboard close
@@ -159,15 +159,15 @@ export default function NhentaiViewer({ gallery, galleries = [], currentIdx = -1
 
   // ── Loading ──────────────────────────────────────────────────────────
   if (loading) return createPortal(
-    <div className="fixed inset-0 z-[9999] bg-black/95 flex items-center justify-center backdrop-blur-sm">
+    <div role="dialog" aria-modal="true" aria-label="Memuat galeri Nhentai" className="fixed inset-0 z-[9999] bg-black/95 flex items-center justify-center backdrop-blur-sm overscroll-contain">
       <div className="w-12 h-12 rounded-full border-4 border-pink-500/30 border-t-pink-500 animate-spin" />
     </div>,
     document.body
   );
 
   if (error || !detail) return createPortal(
-    <div className="fixed inset-0 z-[9999] bg-black/95 flex items-center justify-center backdrop-blur-sm" onClick={handleClose}>
-      <div className="text-white text-center">
+    <div role="dialog" aria-modal="true" aria-label="Kesalahan galeri Nhentai" className="fixed inset-0 z-[9999] bg-black/95 flex items-center justify-center backdrop-blur-sm overscroll-contain" onClick={handleClose}>
+      <div className="text-white text-center" onClick={(e) => e.stopPropagation()}>
         <p className="text-xl text-red-400 mb-4">{error}</p>
         <button onClick={handleClose} className="px-6 py-2 bg-white/10 rounded-lg hover:bg-white/20">Tutup</button>
       </div>
@@ -176,7 +176,7 @@ export default function NhentaiViewer({ gallery, galleries = [], currentIdx = -1
   );
 
   return createPortal(
-    <div className="fixed inset-0 z-[9999] bg-black flex flex-col animate-in fade-in duration-200">
+    <div role="dialog" aria-modal="true" aria-label="Pembaca Nhentai" className="fixed inset-0 z-[9999] bg-black flex flex-col animate-in fade-in duration-200 overscroll-contain">
       {/* Header */}
       <div className={`absolute top-0 left-0 right-0 h-14 sm:h-16 flex items-center justify-between px-3 sm:px-6 bg-gradient-to-b from-black/95 to-transparent z-20 transition-transform duration-300 ${showUI ? "translate-y-0" : "-translate-y-full"}`}>
         <div className="flex-1 min-w-0 pr-3">
@@ -252,6 +252,8 @@ export default function NhentaiViewer({ gallery, galleries = [], currentIdx = -1
         </div>
 
         <button onClick={handleClose}
+          aria-label="Tutup"
+          title="Tutup (Esc)"
           className="p-2 bg-black/50 hover:bg-red-500/80 rounded-full transition-colors text-white backdrop-blur-md border border-white/10 cursor-pointer">
           <X size={20} />
         </button>
@@ -261,7 +263,7 @@ export default function NhentaiViewer({ gallery, galleries = [], currentIdx = -1
       <div
         ref={scrollContainerRef}
         onScroll={handleScroll}
-        className="flex-1 overflow-y-auto overflow-x-hidden relative scroll-smooth bg-[#050505]"
+        className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain relative scroll-smooth bg-[#050505]"
       >
         <div className={`mx-auto w-full flex flex-col items-center transition-all duration-300 ${isFullWidth ? "max-w-none px-0" : "max-w-[850px] px-2 sm:px-4"}`}>
           {detail.pages.map((page, index) => {

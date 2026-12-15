@@ -16,6 +16,7 @@ import {
   setCachedFeed,
   resetScrollFor,
 } from "../hooks/usePersistentState";
+import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 
 // ── Hot tags to display as quick chips ────────────────────────────────────
 const HOT_TAGS = [
@@ -123,6 +124,8 @@ function MediaViewer({ post, detail, loading, onClose, onTagClick, onPrev, onNex
     }
   };
 
+  useBodyScrollLock(true);
+
   useEffect(() => {
     setIsReaderOpen(true);
     document.body.classList.add("reader-active");
@@ -146,7 +149,13 @@ function MediaViewer({ post, detail, loading, onClose, onTagClick, onPrev, onNex
   const tags = detail?.tags || post.tags || [];
 
   return createPortal(
-    <div className="fixed inset-0 z-[9999] bg-black/95 backdrop-blur-2xl flex flex-col" onClick={onClose}>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Penampil Realbooru"
+      className="fixed inset-0 z-[9999] bg-black/95 backdrop-blur-2xl flex flex-col overscroll-contain"
+      onClick={onClose}
+    >
 
       {/* Header */}
       <div
@@ -202,7 +211,9 @@ function MediaViewer({ post, detail, loading, onClose, onTagClick, onPrev, onNex
           )}
           <button
             onClick={onClose}
-            className="p-2 rounded-lg bg-white/5 hover:bg-red-600/60 text-gray-400 hover:text-white border border-white/10 transition-all"
+            aria-label="Tutup"
+            title="Tutup (Esc)"
+            className="p-2 rounded-lg bg-white/5 hover:bg-red-600/60 text-gray-400 hover:text-white border border-white/10 transition-all cursor-pointer"
           >
             <X size={16} />
           </button>

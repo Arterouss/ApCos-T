@@ -131,7 +131,7 @@ body {
   min-height: 100vh;
   background: rgb(var(--bg));
   color: rgb(var(--c-white) / 0.92);
-  overflow-x: hidden;
+  overflow-x: clip;
   transition: background-color 0.35s ease, color 0.35s ease;
 }
 

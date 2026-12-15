@@ -119,15 +119,8 @@ export default function CoomerPage({ onOpenSidebar }) {
       </div>
 
       <div className="relative z-10">
-        {/* Top Navbar */}
-        <div
-          className="sticky top-0 z-30 px-4 lg:px-8 py-3.5 flex items-center justify-between gap-4 transition-all"
-          style={{
-            background: 'rgba(7, 7, 12, 0.85)',
-            backdropFilter: 'blur(20px) saturate(180%)',
-            borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
-          }}
-        >
+        {/* Top Filter Navbar (duduk rapi di bawah TopHeader agar tidak tabrakan) */}
+        <div className="sticky top-14 md:top-16 z-20 px-4 lg:px-8 py-3 flex items-center justify-between gap-4 bg-surface-50/90 backdrop-blur-xl border-b border-white/[0.06] transition-all">
           <div className="flex items-center gap-3">
             {onOpenSidebar && (
               <button

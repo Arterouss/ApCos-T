@@ -148,15 +148,8 @@ export default function Porn3dxDetailPage() {
       </div>
 
       <div className="relative z-10">
-        {/* Back Button Navbar */}
-        <div
-          className="sticky top-0 z-30 px-4 py-3.5 flex items-center gap-3 transition-all"
-          style={{
-            background: 'rgba(7, 7, 12, 0.85)',
-            backdropFilter: 'blur(20px) saturate(180%)',
-            borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
-          }}
-        >
+        {/* Back Button Navbar (duduk rapi di bawah TopHeader agar tidak tabrakan) */}
+        <div className="sticky top-14 md:top-16 z-20 px-4 py-3 flex items-center gap-3 bg-surface-50/90 backdrop-blur-xl border-b border-white/[0.06] transition-all">
           <button
             onClick={() => navigate(-1)}
             className="p-2 rounded-xl text-gray-300 hover:text-white transition-all cursor-pointer"

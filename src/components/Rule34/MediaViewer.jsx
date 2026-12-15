@@ -1,9 +1,21 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { X, Image as ImageIcon, Download, Heart } from "lucide-react";
 import { useFavorites } from "../../hooks/useFavorites";
+import { useBodyScrollLock } from "../../hooks/useBodyScrollLock";
 
 export default function MediaViewer({ post, onClose, onTagClick }) {
   const { isFavorite, toggleFavorite } = useFavorites();
+  useBodyScrollLock(Boolean(post));
+
+  useEffect(() => {
+    if (!post) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") onClose?.();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [post, onClose]);
+
   if (!post) return null;
 
   const isVideo =
@@ -12,15 +24,27 @@ export default function MediaViewer({ post, onClose, onTagClick }) {
     post.tags.includes("video");
 
   return (
-    <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-2xl flex items-center justify-center p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Penampil media"
+      onClick={onClose}
+      className="fixed inset-0 z-[80] bg-black/80 backdrop-blur-2xl flex items-center justify-center p-4 overscroll-contain"
+    >
       <button
+        type="button"
         onClick={onClose}
-        className="absolute top-4 right-4 p-2 bg-white/10 hover:bg-red-500/80 rounded-full text-white transition-colors backdrop-blur-md"
+        aria-label="Tutup"
+        title="Tutup (Esc)"
+        className="absolute top-4 right-4 z-10 p-2 bg-white/10 hover:bg-red-500/80 rounded-full text-white transition-colors backdrop-blur-md cursor-pointer"
       >
         <X size={24} />
       </button>
 
-      <div className="max-w-6xl w-full max-h-[90vh] flex flex-col items-center p-1 overflow-y-auto">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="max-w-6xl w-full max-h-[90vh] flex flex-col items-center p-1 overflow-y-auto overscroll-contain"
+      >
         {isVideo ? (
           <video
             src={post.file_url}

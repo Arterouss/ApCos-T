@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import axios from "axios";
 import { useVault } from "../context/VaultContext";
+import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 
 // Services
 import { getHentaiPlayList } from "../services/hentaiPlayService";
@@ -66,17 +67,13 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
   const [sourceCounts, setSourceCounts] = useState({});
   const [photoCache, setPhotoCache] = useState(null);
 
-  // Autofocus input saat modal dibuka & lock scroll latar belakang
+  useBodyScrollLock(isOpen);
+
+  // Autofocus input saat modal dibuka
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-      setTimeout(() => inputRef.current?.focus(), 100);
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => {
-      document.body.style.overflow = "";
-    };
+    if (!isOpen) return;
+    const timer = setTimeout(() => inputRef.current?.focus(), 100);
+    return () => clearTimeout(timer);
   }, [isOpen]);
 
   // Listener tombol Escape
@@ -376,14 +373,19 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-start justify-center pt-8 sm:pt-14 px-3 sm:px-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Pencarian Terpadu"
+        className="fixed inset-0 z-[80] flex items-start justify-center pt-8 sm:pt-14 px-3 sm:px-4 overscroll-contain"
+      >
         {/* Backdrop Glow & Blur */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="fixed inset-0 bg-[rgb(0_0_0/0.6)] backdrop-blur-md"
+          className="fixed inset-0 bg-[rgb(0_0_0/0.6)] backdrop-blur-md touch-none"
         />
 
         {/* Modal Box */}
@@ -416,6 +418,7 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
             {query && !loading && (
               <button
                 onClick={handleClear}
+                aria-label="Hapus pencarian"
                 className="p-1 text-gray-400 hover:text-white rounded-lg hover:bg-white/10 transition-colors"
                 title="Hapus pencarian"
               >
@@ -425,6 +428,7 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
 
             <button
               onClick={onClose}
+              aria-label="Tutup pencarian"
               className="px-2.5 py-1 text-xs text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 rounded-lg border border-white/10 transition-all ml-1 shrink-0"
             >
               ESC
@@ -499,7 +503,7 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
           )}
 
           {/* Content Body / Results Grid */}
-          <div className="flex-1 overflow-y-auto p-4 sm:p-5 custom-scrollbar min-h-[250px]">
+          <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 custom-scrollbar min-h-[250px]">
             {/* Initial State */}
             {!query && (
               <div className="py-16 text-center flex flex-col items-center justify-center gap-3">

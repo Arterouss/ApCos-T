@@ -254,11 +254,18 @@ function AppContent({
   const contentOffsetClass = isReaderRoute
     ? "pl-0 pb-0"
     : isRailCollapsed
-      ? "md:pl-[76px] pb-20 md:pb-0"
-      : "md:pl-[76px] lg:pl-64 pb-20 md:pb-0";
+      ? "md:pl-[76px] pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:pb-6"
+      : "md:pl-[76px] lg:pl-64 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:pb-6";
 
   return (
     <div className="min-h-screen text-white relative bg-surface">
+      {/* Skip to content link (Aksesibilitas Keyboard & Screen Reader) */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[200] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-accent focus:text-[#fff] focus:font-bold focus:text-xs focus:shadow-xl"
+      >
+        Lewati ke konten utama
+      </a>
       {/* Ambient subtle radial glow */}
       <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden" aria-hidden="true">
         <div
@@ -283,7 +290,9 @@ function AppContent({
         )}
 
         <main
-          className={`flex-1 ${contentOffsetClass} min-h-screen w-full overflow-x-clip transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]`}
+          id="main-content"
+          tabIndex={-1}
+          className={`flex-1 ${contentOffsetClass} min-h-screen w-full overflow-x-clip transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none`}
         >
           {!isReaderRoute && (
             <TopHeader
