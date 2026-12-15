@@ -1925,36 +1925,62 @@ const IWARA_HEADERS = {
   "Connection": "keep-alive",
 };
 
-const SCRAPER_API_KEY = "4a21d9f2cfa3ccf27c74ba8aec026c43";
+const ZENROWS_API_KEY =
+  process.env.ZENROWS_API_KEY || "fd59cc48a92c0890bdf3aad5a12a0008d042f551";
 
 const iwaraFetch = async (url, customHeaders = {}) => {
+  const hasCustom = customHeaders && Object.keys(customHeaders).length > 0;
+
+  // 1. Try direct DoH first
   try {
-    // Iwara TV is heavily protected by Cloudflare recently.
-    // We MUST use render=true to load it as a real browser and bypass the JS challenge.
-    // And keep_headers=true is needed to forward custom auth headers (like X-Version).
-    const proxied = `http://api.scraperapi.com?api_key=${SCRAPER_API_KEY}&url=${encodeURIComponent(url)}&render=true&keep_headers=true`;
-    console.log(`[Iwara ScraperAPI] Fetching ${url}`);
-    const r = await axios.get(proxied, { 
-      headers: customHeaders,
-      timeout: 30000 
+    const { fetchWithDoH } = await import("./_lib/dohAgent.js");
+    const directRes = await fetchWithDoH(url, {
+      headers: { ...IWARA_HEADERS, ...customHeaders },
+      timeout: 6000,
     });
-    
-    // ScraperAPI returns the JSON string if the endpoint is pure JSON
+    if (directRes.ok) {
+      const txt = await directRes.text();
+      if (txt && !txt.trim().startsWith("<")) {
+        return JSON.parse(txt);
+      }
+    }
+  } catch {
+    // Fall through to ZenRows
+  }
+
+  // 2. Fallback via ZenRows (custom_headers for signed X-Version fileUrl, js_render for Cloudflare JSON API)
+  try {
+    const zenUrl = hasCustom
+      ? `https://api.zenrows.com/v1/?apikey=${ZENROWS_API_KEY}&custom_headers=true&url=${encodeURIComponent(url)}`
+      : `https://api.zenrows.com/v1/?apikey=${ZENROWS_API_KEY}&js_render=true&url=${encodeURIComponent(url)}`;
+
+    console.log(`[Iwara ZenRows] Fetching ${url}`);
+    const r = await axios.get(zenUrl, {
+      headers: hasCustom
+        ? {
+            Origin: "https://www.iwara.tv",
+            Referer: "https://www.iwara.tv/",
+            ...customHeaders,
+          }
+        : undefined,
+      timeout: 25000,
+    });
+
     if (typeof r.data === "string") {
       try {
         return JSON.parse(r.data);
       } catch (err) {
-        console.error("[Iwara ScraperAPI JSON Parse Error]", err.message);
+        console.error("[Iwara ZenRows JSON Parse Error]", err.message);
         throw new Error("Iwara returned invalid JSON (possibly Cloudflare block HTML)");
       }
     }
     return r.data;
   } catch (e) {
-    console.error("[Iwara ScraperAPI Error]:", e.message);
+    console.error("[Iwara ZenRows Error]:", e.message);
     if (e.response && e.response.status === 404) {
       throw new Error("Iwara returned 404 Not Found (Video deleted)");
     }
-    throw new Error("Failed to fetch from Iwara via ScraperAPI");
+    throw new Error("Failed to fetch from Iwara via ZenRows");
   }
 };
 

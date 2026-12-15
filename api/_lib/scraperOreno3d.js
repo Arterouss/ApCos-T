@@ -3,6 +3,11 @@ import { fetchWithDoH } from "./dohAgent.js";
 import { filterBlockedItems, filterBlockedTags } from "./contentFilter.js";
 
 const BASE_URL = "https://oreno3d.com";
+const ZENROWS_API_KEY =
+  process.env.ZENROWS_API_KEY || "fd59cc48a92c0890bdf3aad5a12a0008d042f551";
+
+const LIST_CACHE = new Map();
+const CACHE_TTL_MS = 5 * 60 * 1000;
 
 const DEFAULT_HEADERS = {
   "User-Agent":
@@ -13,24 +18,59 @@ const DEFAULT_HEADERS = {
 };
 
 async function fetchHtml(targetUrl) {
-  let html = "";
+  const isBlockedHtml = (html) =>
+    !html ||
+    html.length < 500 ||
+    html.includes("Just a moment...") ||
+    html.includes("cf-challenge-running") ||
+    html.includes("Attention Required! | Cloudflare");
+
+  // 1. Direct DoH (fast & free when residential/unblocked)
   try {
     const res = await fetchWithDoH(targetUrl, {
       headers: DEFAULT_HEADERS,
-      timeout: 12000,
+      timeout: 7000,
     });
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
+    if (res.ok) {
+      const html = await res.text();
+      if (!isBlockedHtml(html)) {
+        return cheerio.load(html);
+      }
+      console.warn(`[Oreno3d] DoH challenged for ${targetUrl}`);
+    } else {
+      console.warn(`[Oreno3d] DoH HTTP ${res.status} for ${targetUrl}`);
     }
-    html = await res.text();
   } catch (err) {
-    console.warn(`[Oreno3d] DoH fetch failed (${err.message}), trying proxy fallback...`);
-    const proxied = `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`;
-    const res = await fetch(proxied, { signal: AbortSignal.timeout(12000) });
-    if (!res.ok) throw new Error(`Proxy HTTP ${res.status}`);
-    html = await res.text();
+    console.warn(`[Oreno3d] DoH failed (${err.message}) for ${targetUrl}`);
   }
-  return cheerio.load(html);
+
+  // 2. ZenRows standard proxy (reliable on Vercel/datacenter IPs)
+  try {
+    const zenUrl = `https://api.zenrows.com/v1/?apikey=${ZENROWS_API_KEY}&url=${encodeURIComponent(targetUrl)}`;
+    const res = await fetch(zenUrl, { signal: AbortSignal.timeout(15000) });
+    if (res.ok) {
+      const html = await res.text();
+      if (!isBlockedHtml(html)) {
+        return cheerio.load(html);
+      }
+    } else {
+      console.warn(`[Oreno3d] ZenRows basic HTTP ${res.status}`);
+    }
+  } catch (err) {
+    console.warn(`[Oreno3d] ZenRows basic failed: ${err.message}`);
+  }
+
+  // 3. ZenRows JS render fallback (handles strict Cloudflare JS challenge)
+  const zenJsUrl = `https://api.zenrows.com/v1/?apikey=${ZENROWS_API_KEY}&js_render=true&url=${encodeURIComponent(targetUrl)}`;
+  const jsRes = await fetch(zenJsUrl, { signal: AbortSignal.timeout(25000) });
+  if (!jsRes.ok) {
+    throw new Error(`Oreno3D Proxy HTTP ${jsRes.status}`);
+  }
+  const jsHtml = await jsRes.text();
+  if (isBlockedHtml(jsHtml)) {
+    throw new Error("Oreno3D diblokir proteksi Cloudflare sementara.");
+  }
+  return cheerio.load(jsHtml);
 }
 
 function makeProxyImg(rawUrl) {
@@ -166,16 +206,25 @@ export async function scrapeOreno3dList({
   const qs = params.toString();
   const fullUrl = qs ? `${targetUrl}?${qs}` : targetUrl;
 
+  const cached = LIST_CACHE.get(fullUrl);
+  if (cached && Date.now() - cached.ts < CACHE_TTL_MS) {
+    return cached.data;
+  }
+
   const $ = await fetchHtml(fullUrl);
   const videos = parseArticleCards($);
   const { totalPages, hasMore } = parseTotalPages($, safePage);
 
-  return {
+  const result = {
     videos,
     page: safePage,
     totalPages,
     hasMore: videos.length > 0 && hasMore,
   };
+  if (videos.length > 0) {
+    LIST_CACHE.set(fullUrl, { ts: Date.now(), data: result });
+  }
+  return result;
 }
 
 /**
