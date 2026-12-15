@@ -993,116 +993,7 @@ app.get(/^\/api\/fapello\/model\/(.*)$/, async (req, res) => {
   }
 });
 
-// ==========================================
-// BALBUMS.ST (BUNKR ALBUMS) API ROUTES
-// ==========================================
-app.get("/api/balbums/albums", async (req, res) => {
-  try {
-    const { search = "", mode = "broad", per = 20, sort = "latest", page = 1 } = req.query;
-    const { getBalbumsAlbums } = await import("./_lib/scraperBalbums.js");
-    const data = await getBalbumsAlbums({
-      search,
-      mode,
-      per: parseInt(per) || 20,
-      sort,
-      page: parseInt(page) || 1,
-    });
-    res.json(data);
-  } catch (err) {
-    console.error("[Balbums Albums Error]", err.message);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-app.get("/api/balbums/album/:id", async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { getBalbumsAlbumDetail } = await import("./_lib/scraperBalbums.js");
-    const data = await getBalbumsAlbumDetail(id);
-    res.json(data);
-  } catch (err) {
-    console.error("[Balbums Album Detail Error]", err.message);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-app.get("/api/balbums/file/:id", async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { getBalbumsFileDirect } = await import("./_lib/scraperBalbums.js");
-    const data = await getBalbumsFileDirect(id);
-    res.json(data);
-  } catch (err) {
-    console.error("[Balbums File Direct Error]", err.message);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// Proxy for Balbums / Bunkr media (thumbnails / stream)
-app.get("/api/balbums/media", async (req, res) => {
-  const { url: targetUrl } = req.query;
-  if (!targetUrl) return res.status(400).send("Missing url parameter");
-
-  try {
-    const { fetchWithDoH } = await import("./_lib/dohAgent.js");
-
-    let referer = "https://bunkr.cr/";
-    try {
-      const u = new URL(targetUrl);
-      if (u.hostname.includes("balbums") || u.hostname.includes("scdn.st")) {
-        referer = "https://balbums.st/";
-      } else if (u.hostname.includes("bunkr") || u.hostname.includes("cdn.cr")) {
-        referer = "https://bunkr.cr/";
-      }
-    } catch {}
-
-    const headers = {
-      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-      "Referer": referer,
-    };
-    if (req.headers.range) {
-      headers["Range"] = req.headers.range;
-    }
-
-    const upstream = await fetchWithDoH(targetUrl, {
-      headers,
-      timeout: 30000,
-    });
-
-    if (!upstream.ok && upstream.status !== 206) {
-      return res.status(upstream.status).send("Media fetch failed: " + upstream.statusText);
-    }
-
-    res.status(upstream.status);
-
-    const isVideo = /\.(mp4|m4v|webm|mkv|mov)(\?|$)/i.test(targetUrl) || /video/i.test(targetUrl);
-
-    for (const [key, val] of upstream.headers.entries()) {
-      const lowerKey = key.toLowerCase();
-      if (["content-length", "content-range", "accept-ranges"].includes(lowerKey)) {
-        res.setHeader(key, val);
-      } else if (lowerKey === "content-type") {
-        if (isVideo || val === "application/octet-stream") {
-          res.setHeader("Content-Type", "video/mp4");
-        } else {
-          res.setHeader(key, val);
-        }
-      }
-    }
-
-    if (!res.getHeader("Content-Type") && isVideo) {
-      res.setHeader("Content-Type", "video/mp4");
-    }
-
-    res.setHeader("Accept-Ranges", "bytes");
-    res.setHeader("Access-Control-Allow-Origin", "*");
-    res.setHeader("Cache-Control", "public, max-age=86400");
-    upstream.body.pipe(res);
-  } catch (err) {
-    console.error("[Balbums media proxy error]", err.message);
-    res.status(500).send("Balbums media proxy error: " + err.message);
-  }
-});
+// Bunkr / Balbums telah dinonaktifkan dan digantikan oleh Oreno3D (/api/oreno3d/*).
 
 // ==========================================
 // REALBOORU API ROUTES
@@ -2088,143 +1979,64 @@ app.get("/api/oreno3d/debug", async (req, res) => {
   res.json(results);
 });
 
-// ── Helper: Scrape Oreno3d HTML ─────────────────────────────────
-const scrapeOreno3dHtml = async (targetUrl) => {
+// ── Unified Oreno3D Listing (DoH-backed) ────────────────────────
+app.get("/api/oreno3d/list", async (req, res) => {
   try {
-    const r = await axios.get(targetUrl, {
-      httpsAgent: sslAgent,
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/122.0.0.0 Safari/537.36",
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
-      },
-      timeout: 10000
+    const {
+      page = 1,
+      sort = "hot",
+      search = "",
+      q = "",
+      tag = "",
+      character = "",
+      origin = "",
+    } = req.query;
+    const { scrapeOreno3dList } = await import("./_lib/scraperOreno3d.js");
+    const data = await scrapeOreno3dList({
+      page: parseInt(page, 10) || 1,
+      sort,
+      search: search || q,
+      tag,
+      character,
+      origin,
     });
-    return cheerio.load(r.data);
-  } catch (e) {
-    console.warn(`[Oreno3d] Direct fetch failed for ${targetUrl}: ${e.message}. Trying proxy...`);
-    const proxied = `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`;
-    const r = await axios.get(proxied, { timeout: 12000 });
-    return cheerio.load(r.data);
+    res.json(data);
+  } catch (err) {
+    console.error("[Oreno3d] List error:", err.message);
+    res.status(500).json({ error: err.message });
   }
-};
+});
 
 // ── Gallery (latest/sort) ─────────────────────────────────────────
 app.get("/api/oreno3d/latest", async (req, res) => {
-  const page = Math.max(1, Number(req.query.page || 1));
-  const sort = req.query.sort || "latest";
-
   try {
-    let url = page === 1 ? "https://oreno3d.com/" : `https://oreno3d.com/?page=${page}`;
-    if (sort === "popular" || sort === "ranking") {
-      url = page === 1 ? "https://oreno3d.com/ranking" : `https://oreno3d.com/ranking?page=${page}`;
-    }
-
-    const $ = await scrapeOreno3dHtml(url);
-    const videos = [];
-    const seenIds = new Set();
-
-    $("article, .box.pop_separate").each((i, el) => {
-      let link = $(el).find("a").first().attr("href") || $(el).attr("href") || "";
-      if (!link.includes("/movies/")) return;
-      
-      const idMatch = link.match(/\/movies\/(\d+)/);
-      if (!idMatch) return;
-      const id = idMatch[1];
-      if (seenIds.has(id)) return;
-      seenIds.add(id);
-
-      const title = $(el).find("h2, h3, .title, [class*='title']").text().trim() || 
-                    $(el).find("img").attr("alt")?.trim() || "Untitled Video";
-      
-      let thumb = $(el).find("img").attr("src") || $(el).find("img").attr("data-src") || "";
-      if (thumb && !thumb.startsWith("http")) {
-        thumb = "https://oreno3d.com" + thumb;
-      }
-      if (thumb.includes("thumbnails_small")) {
-        thumb = thumb.replace("thumbnails_small", "thumbnails");
-      }
-
-      const proxiedThumb = thumb ? `/api/proxy/image?url=${encodeURIComponent(thumb)}&referer=${encodeURIComponent("https://oreno3d.com/")}` : null;
-
-      videos.push({
-        id: id,
-        slug: id,
-        iwaraId: id,
-        iwaraSlug: id,
-        title: title,
-        thumbnail: proxiedThumb,
-        views: 0,
-        likes: 0,
-        author: "Iwara Creator",
-        date: "",
-        tags: [],
-        rating: "all",
-        externalVideoUrl: link.startsWith("http") ? link : `https://oreno3d.com${link}`,
-        originalUrl: link.startsWith("http") ? link : `https://oreno3d.com${link}`,
-        iwaraVideoId: id
-      });
+    const { page = 1, sort = "latest" } = req.query;
+    const { scrapeOreno3dList } = await import("./_lib/scraperOreno3d.js");
+    const mappedSort = sort === "popular" || sort === "ranking" ? "popularity" : sort;
+    const data = await scrapeOreno3dList({
+      page: parseInt(page, 10) || 1,
+      sort: mappedSort,
     });
-
-    console.log(`[Oreno3d] Got ${videos.length} videos for page=${page}, sort=${sort}`);
-    res.json(videos);
+    res.json(data.videos);
   } catch (err) {
     console.error("[Oreno3d] Latest error:", err.message);
     res.status(500).json({ error: err.message });
   }
 });
 
-
 // ── Search ────────────────────────────────────────────────────────
 app.get("/api/oreno3d/search", async (req, res) => {
-  const { q, page = 1 } = req.query;
-  if (!q) return res.status(400).json({ error: "Query required" });
-  
+  const { q, keyword, page = 1 } = req.query;
+  const term = q || keyword || "";
+  if (!term) return res.status(400).json({ error: "Query required" });
+
   try {
-    const url = `https://oreno3d.com/search?keyword=${encodeURIComponent(q)}${page > 1 ? `&page=${page}` : ""}`;
-    const $ = await scrapeOreno3dHtml(url);
-    const videos = [];
-    const seenIds = new Set();
-
-    $("article, .box.pop_separate").each((i, el) => {
-      let link = $(el).find("a").first().attr("href") || $(el).attr("href") || "";
-      if (!link.includes("/movies/")) return;
-      
-      const idMatch = link.match(/\/movies\/(\d+)/);
-      if (!idMatch) return;
-      const id = idMatch[1];
-      if (seenIds.has(id)) return;
-      seenIds.add(id);
-
-      const title = $(el).find("h2, h3, .title, [class*='title']").text().trim() || 
-                    $(el).find("img").attr("alt")?.trim() || "Untitled";
-      
-      let thumb = $(el).find("img").attr("src") || $(el).find("img").attr("data-src") || "";
-      if (thumb && !thumb.startsWith("http")) thumb = "https://oreno3d.com" + thumb;
-      if (thumb.includes("thumbnails_small")) thumb = thumb.replace("thumbnails_small", "thumbnails");
-
-      const proxiedThumb = thumb ? `/api/proxy/image?url=${encodeURIComponent(thumb)}&referer=${encodeURIComponent("https://oreno3d.com/")}` : null;
-
-      videos.push({
-        id: id,
-        slug: id,
-        iwaraId: id,
-        iwaraSlug: id,
-        title: title,
-        thumbnail: proxiedThumb,
-        views: 0,
-        likes: 0,
-        author: "",
-        date: "",
-        tags: [],
-        rating: "all",
-        externalVideoUrl: link.startsWith("http") ? link : `https://oreno3d.com${link}`,
-        originalUrl: link.startsWith("http") ? link : `https://oreno3d.com${link}`,
-        iwaraVideoId: id
-      });
+    const { scrapeOreno3dList } = await import("./_lib/scraperOreno3d.js");
+    const data = await scrapeOreno3dList({
+      page: parseInt(page, 10) || 1,
+      search: term,
     });
-
-    console.log(`[Oreno3d] Search "${q}": ${videos.length} results`);
-    res.json(videos);
+    res.json(data.videos);
   } catch (err) {
     console.error("[Oreno3d] Search error:", err.message);
     res.status(500).json({ error: err.message });
@@ -2235,63 +2047,11 @@ app.get("/api/oreno3d/search", async (req, res) => {
 app.get("/api/oreno3d/detail", async (req, res) => {
   const { id } = req.query;
   if (!id) return res.status(400).json({ error: "ID required" });
-  
+
   try {
-    const url = `https://oreno3d.com/movies/${id}`;
-    const $ = await scrapeOreno3dHtml(url);
-
-    const title = $("h1").text().trim() || $("title").text().split("｜")[0].trim() || "Untitled";
-    
-    let tags = [];
-    $(".video-tag-btn .tag-text, .tag-btn .tag-text").each((i, el) => {
-      const t = $(el).text().trim();
-      if (t && !tags.includes(t)) tags.push(t);
-    });
-
-    // Move NTR/Netorare tags to the front
-    tags = tags.sort((a, b) => {
-      const aLower = a.toLowerCase();
-      const bLower = b.toLowerCase();
-      const aIsNtr = aLower.includes('ntr') || aLower.includes('netorare');
-      const bIsNtr = bLower.includes('ntr') || bLower.includes('netorare');
-      if (aIsNtr && !bIsNtr) return -1;
-      if (!aIsNtr && bIsNtr) return 1;
-      return 0;
-    });
-
-    const authorComment = $(".video-information-comment").text().trim();
-    const author = $(".video-h2-authors").text().replace("作者コメント：", "").trim() || "Iwara Creator";
-
-    let iwaraVideoId = id;
-    $("a").each((i, el) => {
-      const href = $(el).attr("href") || "";
-      if (href.includes("iwara.tv/video/")) {
-        const parts = href.split("iwara.tv/video/")[1]?.split("/");
-        if (parts && parts[0]) iwaraVideoId = parts[0];
-      }
-    });
-
-    let thumb = $(".video-player").attr("poster") || $('meta[property="og:image"]').attr("content") || "";
-    const proxiedThumb = thumb ? `/api/proxy/image?url=${encodeURIComponent(thumb)}&referer=${encodeURIComponent("https://oreno3d.com/")}` : null;
-
-    res.json({
-      id: id,
-      slug: id,
-      iwaraId: iwaraVideoId,
-      iwaraSlug: iwaraVideoId,
-      title: title,
-      thumbnail: proxiedThumb,
-      views: 0,
-      likes: 0,
-      author: author,
-      authorComment: authorComment,
-      date: "",
-      tags: tags,
-      rating: "all",
-      externalVideoUrl: url,
-      originalUrl: `https://www.iwara.tv/video/${iwaraVideoId}`,
-      iwaraVideoId: iwaraVideoId
-    });
+    const { scrapeOreno3dDetail } = await import("./_lib/scraperOreno3d.js");
+    const data = await scrapeOreno3dDetail(id);
+    res.json(data);
   } catch (err) {
     console.error("[Oreno3d] Detail error:", err.message);
     res.status(500).json({ error: err.message });

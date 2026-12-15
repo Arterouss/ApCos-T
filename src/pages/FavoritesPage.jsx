@@ -160,7 +160,8 @@ export default function FavoritesPage({ onOpenSidebar }) {
           source.includes("hentaiplay") ||
           source.includes("porn3dx") ||
           source.includes("jav.guru") ||
-          source.includes("javtiful")
+          source.includes("javtiful") ||
+          source.includes("oreno3d")
         );
       }
 
@@ -181,8 +182,6 @@ export default function FavoritesPage({ onOpenSidebar }) {
           type.includes("foto") ||
           type.includes("r34 image") ||
           source.includes("cosplay") ||
-          source.includes("balbums") ||
-          source.includes("bunkr") ||
           source.includes("realbooru") ||
           source.includes("rule34")
         );

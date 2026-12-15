@@ -26,6 +26,7 @@ import { fetchNhentaiGalleries } from "../services/nhentaiService";
 import { getDoujinList } from "../services/doujinService";
 import { getCavPornSearch } from "../services/cavpornService";
 import { getJavtifulList } from "../services/javtifulService";
+import { getOreno3dList } from "../services/oreno3dService";
 import { filterBlockedItems, filterBlockedTags } from "../utils/contentFilter";
 
 const QUICK_TAGS = filterBlockedTags([
@@ -49,6 +50,7 @@ const SOURCE_CONFIG = {
   doujin: { label: "DoujinDesu", color: "from-amber-500 to-orange-500", badge: "bg-amber-500/20 text-amber-300 border-amber-500/30" },
   cavporn: { label: "CavPorn", color: "from-cyan-500 to-blue-600", badge: "bg-cyan-500/20 text-cyan-300 border-cyan-500/30" },
   javtiful: { label: "Javtiful", color: "from-amber-500 to-rose-600", badge: "bg-amber-500/20 text-amber-300 border-amber-500/30" },
+  oreno3d: { label: "Oreno3D", color: "from-teal-500 to-violet-600", badge: "bg-teal-500/20 text-teal-300 border-teal-500/30" },
   personal_photo: { label: "Foto Telegram", color: "from-blue-500 to-emerald-500", badge: "bg-blue-500/20 text-blue-300 border-blue-500/30" },
 };
 
@@ -268,6 +270,28 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
               extra: item.quality || "HD",
               onClick: () => {
                 navigate(`/javtiful/${encodeURIComponent(item.slug)}`);
+                onClose();
+              },
+            }));
+          } catch {
+            return [];
+          }
+        })(),
+
+        // 7b. Oreno3D (3D MMD)
+        (async () => {
+          try {
+            const data = await getOreno3dList({ page: 1, search: q });
+            const list = data?.videos || [];
+            return list.slice(0, 12).map((item) => ({
+              id: `oreno3d-${item.id}`,
+              source: "oreno3d",
+              title: item.title,
+              thumbnail: item.thumbnail,
+              duration: item.views ? `${item.views} views` : null,
+              extra: item.author || "3D MMD",
+              onClick: () => {
+                navigate(`/oreno3d/${encodeURIComponent(item.id)}`);
                 onClose();
               },
             }));

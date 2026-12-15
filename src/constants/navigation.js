@@ -14,8 +14,8 @@ import {
   Image,
   Images,
   Users,
-  FolderArchive,
   Shirt,
+  Sparkles,
 } from "lucide-react";
 
 export const NAV_CATEGORIES = [
@@ -95,6 +95,13 @@ export const NAV_CATEGORIES = [
         desc: "Streaming video HLS cepat",
         accent: "from-sky-500 to-blue-600",
       },
+      {
+        name: "Oreno3D",
+        path: "/oreno3d",
+        icon: Sparkles,
+        desc: "3D MMD & animasi anime Iwara",
+        accent: "from-teal-500 to-violet-600",
+      },
     ],
   },
   {
@@ -155,13 +162,6 @@ export const NAV_CATEGORIES = [
         icon: Camera,
         desc: "Koleksi foto model & kreator",
         accent: "from-pink-500 to-rose-600",
-      },
-      {
-        name: "Bunkr Albums",
-        path: "/balbums",
-        icon: FolderArchive,
-        desc: "Album media berkualitas asli",
-        accent: "from-cyan-500 to-blue-600",
       },
     ],
   },

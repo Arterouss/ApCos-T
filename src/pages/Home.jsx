@@ -23,6 +23,7 @@ import {
   Shuffle,
   Images,
   LayoutGrid,
+  Sparkles,
 } from "lucide-react";
 import axios from "axios";
 import FavoriteButton from "../components/FavoriteButton";
@@ -34,6 +35,7 @@ import { useFavorites } from "../hooks/useFavorites";
 // Services
 import { getHentaiPlayList } from "../services/hentaiPlayService";
 import { getPorn3dxList } from "../services/porn3dxService";
+import { getOreno3dList } from "../services/oreno3dService";
 import { getDoujinList } from "../services/doujinService";
 import { getCosplayLatest } from "../services/cosplayService";
 import { filterBlockedItems } from "../utils/contentFilter";
@@ -45,7 +47,7 @@ const PORTAL_TILES = [
   { name: "Javtiful", sub: "JAV HD Preview", path: "/javtiful", icon: Clapperboard, tint: "from-amber-500 to-orange-600", group: "video" },
   { name: "Jav.Guru", sub: "Streaming Multi-Server", path: "/hanimetv", icon: Tv, tint: "from-cyan-500 to-sky-600", group: "video" },
   { name: "HentaiPlay", sub: "Anime Sub Indo", path: "/hentaiplay", icon: CirclePlay, tint: "from-fuchsia-500 to-purple-600", group: "video" },
-  { name: "Porn3dx", sub: "Animasi & Render 3D", path: "/porn3dx", icon: Box, tint: "from-teal-500 to-emerald-600", group: "video" },
+  { name: "Oreno3D", sub: "3D MMD & Iwara", path: "/oreno3d", icon: Sparkles, tint: "from-teal-500 to-violet-600", group: "video" },
   { name: "Doujin Desu", sub: "Manga & Manhwa ID", path: "/doujin", icon: Book, tint: "from-amber-500 to-rose-500", group: "manga" },
   { name: "Nhentai", sub: "Doujinshi Lengkap", path: "/nhentai", icon: BookOpen, tint: "from-purple-500 to-violet-600", group: "manga" },
   { name: "Cosplay Tele", sub: "Photo Pack HD", path: "/cosplay", icon: Shirt, tint: "from-indigo-500 to-violet-600", group: "photo" },
@@ -278,6 +280,7 @@ export default function Home() {
 
   const [activeTab, setActiveTab] = useState("all");
   const [hentaiPlayVideos, setHentaiPlayVideos] = useState([]);
+  const [oreno3dVideos, setOreno3dVideos] = useState([]);
   const [porn3dxItems, setPorn3dxItems] = useState([]);
   const [doujinList, setDoujinList] = useState([]);
   const [cosplayItems, setCosplayItems] = useState([]);
@@ -290,8 +293,9 @@ export default function Home() {
     async function loadShowcaseData() {
       setLoading(true);
       try {
-        const [hpRes, p3dxRes, doujinRes, cosRes, teleRes] = await Promise.allSettled([
+        const [hpRes, orenoRes, p3dxRes, doujinRes, cosRes, teleRes] = await Promise.allSettled([
           getHentaiPlayList(1),
+          getOreno3dList({ page: 1, sort: "hot" }),
           getPorn3dxList(1),
           getDoujinList(1),
           getCosplayLatest(1),
@@ -302,6 +306,10 @@ export default function Home() {
 
         if (hpRes.status === "fulfilled" && hpRes.value?.videos) {
           setHentaiPlayVideos(filterBlockedItems(hpRes.value.videos));
+        }
+
+        if (orenoRes.status === "fulfilled" && Array.isArray(orenoRes.value?.videos)) {
+          setOreno3dVideos(filterBlockedItems(orenoRes.value.videos));
         }
 
         if (p3dxRes.status === "fulfilled") {
@@ -344,6 +352,7 @@ export default function Home() {
   const handleSurpriseMe = () => {
     const candidates = [
       ...hentaiPlayVideos.map((v) => `/hentaiplay/video/${encodeURIComponent(v.slug)}`),
+      ...oreno3dVideos.map((o) => `/oreno3d/${encodeURIComponent(o.id)}`),
       ...porn3dxItems.map((p) => `/porn3dx/${encodeURIComponent(p.slug)}`),
       ...doujinList.map((d) => `/doujin/${encodeURIComponent(d.slug)}`),
       ...cosplayItems.map((c) => `/cosplay/${c.slug}`),
@@ -611,18 +620,43 @@ export default function Home() {
           </section>
         )}
 
-        {/* ── 4. 3D ANIMATION PREVIEW (Landscape Cards) ───────────────── */}
+        {/* ── 4. 3D MMD & ANIMATION PREVIEW (Oreno3D / Porn3dx) ────────── */}
         {showVideo && (
           <section>
             <SectionHeading
-              icon={Box}
-              title="Animasi 3D Unggulan"
-              subtitle="Video & render 3D komunitas terbaru"
-              to="/porn3dx"
-              linkLabel="Katalog Porn3dx"
+              icon={Sparkles}
+              title="Animasi 3D &amp; MMD (Oreno3D)"
+              subtitle="Video 3D MMD populer &amp; animasi komunitas terbaru"
+              to="/oreno3d"
+              linkLabel="Katalog Oreno3D"
             />
             {loading ? (
-              <MediaSkeletonGrid variant="video" count={4} />
+              <MediaSkeletonGrid variant="video" count={8} />
+            ) : oreno3dVideos.length > 0 ? (
+              <div className="video-grid">
+                {oreno3dVideos.slice(0, 8).map((item) => (
+                  <MediaCard
+                    key={item.id}
+                    variant="video"
+                    to={`/oreno3d/${encodeURIComponent(item.id)}`}
+                    image={item.thumbnail}
+                    title={item.title}
+                    badge={item.tags?.[0] || "3D MMD"}
+                    views={item.views}
+                    score={item.likes && item.likes !== "0" ? item.likes : undefined}
+                    metaLeft={item.author || "Oreno3D"}
+                    metaRight="3D MMD"
+                    favItem={{
+                      id: `oreno3d-${item.id}`,
+                      link: `/oreno3d/${encodeURIComponent(item.id)}`,
+                      title: item.title,
+                      cover_url: item.thumbnail,
+                      type: "3D Video",
+                      source: "Oreno3D",
+                    }}
+                  />
+                ))}
+              </div>
             ) : porn3dxItems.length > 0 ? (
               <div className="video-grid">
                 {porn3dxItems.slice(0, 8).map((item, i) => (
@@ -649,11 +683,11 @@ export default function Home() {
               </div>
             ) : (
               <EmptySection
-                icon={Box}
+                icon={Sparkles}
                 title="Studio Animasi 3D"
-                desc="Jelajahi ribuan animasi 3D di Porn3dx dan Rule34 Video."
-                to="/porn3dx"
-                cta="Buka Porn3dx"
+                desc="Jelajahi ribuan animasi 3D MMD di Oreno3D dan Porn3dx."
+                to="/oreno3d"
+                cta="Buka Oreno3D"
               />
             )}
           </section>
