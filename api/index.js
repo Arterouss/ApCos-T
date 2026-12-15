@@ -2005,6 +2005,104 @@ app.get("/api/oreno3d/debug", async (req, res) => {
   res.json(results);
 });
 
+// ── Dedicated Oreno3D Thumbnail Proxy (Photon CDN -> DoH -> ZenRows + MIME Sniff) ──
+app.get("/api/oreno3d/image", async (req, res) => {
+  const { url: rawUrl } = req.query;
+  if (!rawUrl) return res.status(400).send("Missing URL");
+
+  const sniffMime = (buf, fallbackType = "") => {
+    if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+      return "image/jpeg";
+    }
+    if (
+      buf.length >= 4 &&
+      buf[0] === 0x89 &&
+      buf[1] === 0x50 &&
+      buf[2] === 0x4e &&
+      buf[3] === 0x47
+    ) {
+      return "image/png";
+    }
+    if (buf.length >= 4 && buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x38) {
+      return "image/gif";
+    }
+    if (
+      buf.length >= 12 &&
+      buf.subarray(0, 4).toString("ascii") === "RIFF" &&
+      buf.subarray(8, 12).toString("ascii") === "WEBP"
+    ) {
+      return "image/webp";
+    }
+    if (fallbackType && fallbackType.startsWith("image/")) {
+      return fallbackType;
+    }
+    return null;
+  };
+
+  const tryLoadBuffer = async (target, headers = {}) => {
+    try {
+      const r = await fetchWithTimeout(target, { headers }, 8000);
+      if (!r.ok) return null;
+      const ct = r.headers.get("content-type") || "";
+      if (ct.includes("text/html")) return null;
+      const arr = Buffer.from(await r.arrayBuffer());
+      const mime = sniffMime(arr, ct);
+      if (!mime) return null;
+      return { buf: arr, mime };
+    } catch {
+      return null;
+    }
+  };
+
+  try {
+    let cleanUrl = String(rawUrl).trim();
+    if (!/^https?:\/\//i.test(cleanUrl)) {
+      cleanUrl = decodeURIComponent(cleanUrl);
+    }
+
+    // 1. WordPress Photon CDN (fast, converts octet-stream to image/jpeg/png, works globally)
+    const wpUrl = `https://i0.wp.com/${cleanUrl.replace(/^https?:\/\//, "")}`;
+    let result = await tryLoadBuffer(wpUrl);
+
+    // 2. Direct DoH fetch fallback
+    if (!result) {
+      try {
+        const { fetchWithDoH } = await import("./_lib/dohAgent.js");
+        const dr = await fetchWithDoH(cleanUrl, {
+          headers: {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0.0.0 Safari/537.36",
+            Referer: "https://oreno3d.com/",
+          },
+          timeout: 8000,
+        });
+        if (dr.ok) {
+          const arr = Buffer.from(await dr.arrayBuffer());
+          const mime = sniffMime(arr, dr.headers.get("content-type") || "");
+          if (mime) result = { buf: arr, mime };
+        }
+      } catch {}
+    }
+
+    // 3. ZenRows fallback (handles Vercel datacenter Cloudflare blocks)
+    if (!result) {
+      const zenUrl = `https://api.zenrows.com/v1/?apikey=${ZENROWS_API_KEY}&url=${encodeURIComponent(cleanUrl)}`;
+      result = await tryLoadBuffer(zenUrl);
+    }
+
+    if (!result) {
+      return res.status(502).send("Thumbnail fetch failed");
+    }
+
+    res.setHeader("Content-Type", result.mime);
+    res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=86400");
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.send(result.buf);
+  } catch (err) {
+    console.error("[Oreno3d Image Proxy Error]", err.message);
+    res.status(500).send("Image proxy error");
+  }
+});
+
 // ── Unified Oreno3D Listing (DoH-backed) ────────────────────────
 app.get("/api/oreno3d/list", async (req, res) => {
   try {

@@ -81,7 +81,7 @@ function makeProxyImg(rawUrl) {
   if (abs.includes("thumbnails_small")) {
     abs = abs.replace("thumbnails_small", "thumbnails");
   }
-  return `/api/proxy?url=${encodeURIComponent(abs)}&referer=${encodeURIComponent(`${BASE_URL}/`)}`;
+  return `/api/oreno3d/image?url=${encodeURIComponent(abs)}`;
 }
 
 function parseArticleCards($) {
