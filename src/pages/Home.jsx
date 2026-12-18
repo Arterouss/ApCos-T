@@ -37,7 +37,6 @@ import { getHentaiPlayList } from "../services/hentaiPlayService";
 import { getPorn3dxList } from "../services/porn3dxService";
 import { getOreno3dList } from "../services/oreno3dService";
 import { getDoujinList } from "../services/doujinService";
-import { getCosplayLatest } from "../services/cosplayService";
 import { filterBlockedItems } from "../utils/contentFilter";
 
 const DEFAULT_HERO_BG =
@@ -58,7 +57,7 @@ const HOME_TABS = [
   { id: "all", label: "Semua Konten", icon: LayoutGrid },
   { id: "video", label: "Video (Landscape)", icon: Film },
   { id: "manga", label: "Manga (Portrait)", icon: BookOpen },
-  { id: "photo", label: "Foto (Masonry)", icon: Camera },
+  { id: "photo", label: "Foto Pribadi", icon: Camera },
 ];
 
 const SectionHeading = ({ icon: Icon, title, subtitle, to, linkLabel = "Lihat semua" }) => (
@@ -195,7 +194,7 @@ const HeroSpotlight = ({ items, loading, onPlay }) => {
             </h1>
             <p className="mt-2 text-xs sm:text-sm text-gray-300 max-w-lg line-clamp-2 leading-relaxed">
               {current?.description ||
-                "Video HD landscape, pustaka manga portrait, dan galeri foto masonry dalam satu dashboard responsif."}
+                "Video HD landscape, pustaka manga portrait, dan koleksi foto pribadi dalam satu dashboard responsif."}
             </p>
           </motion.div>
         </AnimatePresence>
@@ -283,7 +282,6 @@ export default function Home() {
   const [oreno3dVideos, setOreno3dVideos] = useState([]);
   const [porn3dxItems, setPorn3dxItems] = useState([]);
   const [doujinList, setDoujinList] = useState([]);
-  const [cosplayItems, setCosplayItems] = useState([]);
   const [telegramPhotos, setTelegramPhotos] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -293,12 +291,11 @@ export default function Home() {
     async function loadShowcaseData() {
       setLoading(true);
       try {
-        const [hpRes, orenoRes, p3dxRes, doujinRes, cosRes, teleRes] = await Promise.allSettled([
+        const [hpRes, orenoRes, p3dxRes, doujinRes, teleRes] = await Promise.allSettled([
           getHentaiPlayList(1),
           getOreno3dList({ page: 1, sort: "hot" }),
           getPorn3dxList(1),
           getDoujinList(1),
-          getCosplayLatest(1),
           isUnlocked ? axios.get("/api/personal/photos") : Promise.resolve(null),
         ]);
 
@@ -323,12 +320,10 @@ export default function Home() {
           setDoujinList(filterBlockedItems(rawDList));
         }
 
-        if (cosRes.status === "fulfilled" && Array.isArray(cosRes.value)) {
-          setCosplayItems(filterBlockedItems(cosRes.value));
-        }
-
         if (teleRes.status === "fulfilled" && teleRes.value?.data?.success) {
-          setTelegramPhotos(teleRes.value.data.data.slice(0, 10));
+          setTelegramPhotos(teleRes.value.data.data.slice(0, 12));
+        } else if (!isUnlocked) {
+          setTelegramPhotos([]);
         }
       } catch (err) {
         console.error("Gagal memuat data beranda:", err);
@@ -355,7 +350,6 @@ export default function Home() {
       ...oreno3dVideos.map((o) => `/oreno3d/${encodeURIComponent(o.id)}`),
       ...porn3dxItems.map((p) => `/porn3dx/${encodeURIComponent(p.slug)}`),
       ...doujinList.map((d) => `/doujin/${encodeURIComponent(d.slug)}`),
-      ...cosplayItems.map((c) => `/cosplay/${c.slug}`),
     ].filter(Boolean);
 
     if (candidates.length > 0) {
@@ -366,63 +360,18 @@ export default function Home() {
     }
   };
 
-  // Feed Foto Masonry: gabungkan Vault (jika terbuka), Cosplay Tele, & 3D Renders
-  const masonryFeed = useMemo(() => {
-    const list = [];
-    if (isUnlocked && telegramPhotos.length > 0) {
-      telegramPhotos.slice(0, 5).forEach((p) => {
-        list.push({
-          key: `tele-${p.id}`,
-          to: "/personal-photo",
-          image: p.proxyUrl || p.url,
-          title: p.caption || "Foto Vault Telegram",
-          badge: "Vault Pribadi",
-          metaLeft: "Telegram Sync",
-        });
-      });
-    }
-    cosplayItems.slice(0, 10).forEach((c) => {
-      list.push({
-        key: `cos-${c.slug}`,
-        to: `/cosplay/${c.slug}`,
-        image: c.thumbnail,
-        title: c.title,
-        badge: "Cosplay Set",
-        metaLeft: "Cosplay Tele",
-        favItem: {
-          id: c.slug,
-          link: `/cosplay/${c.slug}`,
-          title: c.title,
-          cover_url: c.thumbnail,
-          type: "Cosplay",
-          source: "Cosplay Tele",
-        },
-      });
-    });
-    porn3dxItems
-      .filter((p) => p.type !== "video")
-      .slice(0, 5)
-      .forEach((r) => {
-        list.push({
-          key: `r3d-${r.slug || r.id}`,
-          to: `/porn3dx/${encodeURIComponent(r.slug)}`,
-          image: r.cover_url,
-          title: r.title,
-          badge: "3D Render",
-          views: r.views,
-          metaLeft: "Porn3dx Art",
-          favItem: {
-            id: r.id || r.slug,
-            link: `/porn3dx/${encodeURIComponent(r.slug)}`,
-            title: r.title,
-            cover_url: r.cover_url,
-            type: "3D Porn",
-            source: "Porn3dx",
-          },
-        });
-      });
-    return list.slice(0, 12);
-  }, [isUnlocked, telegramPhotos, cosplayItems, porn3dxItems]);
+  // Feed Foto Pribadi: hanya tampilkan foto dari Vault jika sudah terbuka
+  const personalPhotoFeed = useMemo(() => {
+    if (!isUnlocked || telegramPhotos.length === 0) return [];
+    return telegramPhotos.slice(0, 12).map((p) => ({
+      key: `tele-${p.id}`,
+      to: "/personal-photo",
+      image: p.proxyUrl || p.url,
+      title: p.caption || "Foto Vault Telegram",
+      badge: "Vault Pribadi",
+      metaLeft: "Foto Pribadi",
+    }));
+  }, [isUnlocked, telegramPhotos]);
 
   const showVideo = activeTab === "all" || activeTab === "video";
   const showManga = activeTab === "all" || activeTab === "manga";
@@ -740,21 +689,29 @@ export default function Home() {
           </section>
         )}
 
-        {/* ── 6. PHOTO & COSPLAY SHOWCASE (Responsive Masonry Grid!) ──── */}
+        {/* ── 6. PERSONAL PHOTO VAULT (Responsive Masonry Grid) ─────────── */}
         {showPhoto && (
           <section>
             <SectionHeading
               icon={Camera}
-              title="Galeri Foto & Cosplay (Masonry)"
-              subtitle="Tata letak masonry fleksibel sesuai rasio foto asli"
-              to="/cosplay"
-              linkLabel="Katalog Cosplay"
+              title="Foto Pribadi"
+              subtitle="Koleksi foto pribadi dari Vault kamu"
+              to="/personal-photo"
+              linkLabel="Buka Foto Pribadi"
             />
             {loading ? (
-              <MediaSkeletonGrid variant="masonry" count={10} />
-            ) : masonryFeed.length > 0 ? (
+              <MediaSkeletonGrid variant="masonry" count={8} />
+            ) : !isUnlocked ? (
+              <EmptySection
+                icon={Lock}
+                title="Vault Foto Pribadi Terkunci"
+                desc="Buka kunci Vault untuk melihat koleksi foto pribadi kamu langsung di beranda."
+                to="/personal-photo"
+                cta="Buka Foto Pribadi"
+              />
+            ) : personalPhotoFeed.length > 0 ? (
               <div className="masonry-grid">
-                {masonryFeed.map((item) => (
+                {personalPhotoFeed.map((item) => (
                   <MediaCard
                     key={item.key}
                     variant="photo"
@@ -763,19 +720,17 @@ export default function Home() {
                     image={item.image}
                     title={item.title}
                     badge={item.badge}
-                    views={item.views}
                     metaLeft={item.metaLeft}
-                    favItem={item.favItem}
                   />
                 ))}
               </div>
             ) : (
               <EmptySection
                 icon={Camera}
-                title="Galeri Cosplay & Booru"
-                desc="Lihat koleksi foto HD di Cosplay Tele, Fapello, Coomer, dan Realbooru."
-                to="/cosplay"
-                cta="Jelajahi Galeri"
+                title="Belum Ada Foto Pribadi"
+                desc="Kirim foto ke Vault Telegram untuk menampilkannya langsung di beranda."
+                to="/personal-photo"
+                cta="Kelola Foto Pribadi"
               />
             )}
           </section>
