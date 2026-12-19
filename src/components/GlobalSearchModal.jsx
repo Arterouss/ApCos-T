@@ -28,6 +28,7 @@ import { getDoujinList } from "../services/doujinService";
 import { getCavPornSearch } from "../services/cavpornService";
 import { getJavtifulList } from "../services/javtifulService";
 import { getOreno3dList } from "../services/oreno3dService";
+import { getIwaraList } from "../services/iwaraService";
 import { filterBlockedItems, filterBlockedTags } from "../utils/contentFilter";
 
 const QUICK_TAGS = filterBlockedTags([
@@ -52,6 +53,7 @@ const SOURCE_CONFIG = {
   cavporn: { label: "CavPorn", color: "from-cyan-500 to-blue-600", badge: "bg-cyan-500/20 text-cyan-300 border-cyan-500/30" },
   javtiful: { label: "Javtiful", color: "from-amber-500 to-rose-600", badge: "bg-amber-500/20 text-amber-300 border-amber-500/30" },
   oreno3d: { label: "Oreno3D", color: "from-teal-500 to-violet-600", badge: "bg-teal-500/20 text-teal-300 border-teal-500/30" },
+  iwara: { label: "Iwara", color: "from-sky-500 to-indigo-600", badge: "bg-sky-500/20 text-sky-300 border-sky-500/30" },
   personal_photo: { label: "Foto Telegram", color: "from-blue-500 to-emerald-500", badge: "bg-blue-500/20 text-blue-300 border-blue-500/30" },
 };
 
@@ -289,6 +291,28 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
               extra: item.author || "3D MMD",
               onClick: () => {
                 navigate(`/oreno3d/${encodeURIComponent(item.id)}`);
+                onClose();
+              },
+            }));
+          } catch {
+            return [];
+          }
+        })(),
+
+        // 7c. Iwara.tv
+        (async () => {
+          try {
+            const data = await getIwaraList({ page: 1, search: q });
+            const list = data?.videos || [];
+            return list.slice(0, 12).map((item) => ({
+              id: `iwara-${item.id}`,
+              source: "iwara",
+              title: item.title,
+              thumbnail: item.thumbnail,
+              duration: item.duration || (item.views ? `${item.views} views` : null),
+              extra: item.author || "Iwara",
+              onClick: () => {
+                navigate(`/iwara/${encodeURIComponent(item.id)}`);
                 onClose();
               },
             }));

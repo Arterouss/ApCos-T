@@ -16,6 +16,7 @@ import {
   Users,
   Shirt,
   Sparkles,
+  MonitorPlay,
 } from "lucide-react";
 
 export const NAV_CATEGORIES = [
@@ -101,6 +102,13 @@ export const NAV_CATEGORIES = [
         icon: Sparkles,
         desc: "3D MMD & animasi anime Iwara",
         accent: "from-teal-500 to-violet-600",
+      },
+      {
+        name: "Iwara",
+        path: "/iwara",
+        icon: MonitorPlay,
+        desc: "Video 3D MMD langsung iwara.tv",
+        accent: "from-sky-500 to-indigo-600",
       },
     ],
   },

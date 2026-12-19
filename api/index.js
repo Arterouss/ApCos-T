@@ -1864,42 +1864,87 @@ app.get("/api/cosplay/detail", async (req, res) => {
 
 const IWARA_API = "https://api.iwara.tv";
 const IWARA_FILES = "https://files.iwara.tv";
+const IWARA_IMG = "https://i.iwara.tv";
+
+const IWARA_LIST_CACHE = new Map();
+const IWARA_DETAIL_CACHE = new Map();
+const IWARA_CACHE_TTL_MS = 5 * 60 * 1000;
 
 // Map our sort keys to Iwara API sort params
 const IWARA_SORT = {
+  trending:   "trending",
+  popular:    "trending",
   latest:     "date",
   new:        "date",
-  popular:    "trending",
-  rated:      "rating",
+  rated:      "likes",
+  likes:      "likes",
+  views:      "views",
   popularity: "popularity",
 };
 
-// Build thumbnail URL from Iwara file id
-const iwaraThumbnail = (video) => {
-  if (!video?.file?.id) return null;
-  const idx = String(video.thumbnail ?? 0).padStart(2, "0");
-  return `${IWARA_FILES}/image/thumbnail/${video.file.id}/${idx}.jpg`;
+const formatIwaraDuration = (seconds) => {
+  const s = Number(seconds);
+  if (!Number.isFinite(s) || s <= 0) return null;
+  const hrs = Math.floor(s / 3600);
+  const mins = Math.floor((s % 3600) / 60);
+  const secs = Math.floor(s % 60);
+  if (hrs > 0) {
+    return `${hrs}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  }
+  return `${mins}:${String(secs).padStart(2, "0")}`;
 };
+
+const toHttpsUrl = (u) => {
+  if (!u) return null;
+  return u.startsWith("//") ? `https:${u}` : u;
+};
+
+// Build thumbnail URL from Iwara customThumbnail, file id, or YouTube embed
+const iwaraThumbnail = (video) => {
+  if (video?.customThumbnail?.id) {
+    const fileName = video.customThumbnail.name || `${video.customThumbnail.id}.jpg`;
+    return `${IWARA_IMG}/image/thumbnail/${video.customThumbnail.id}/${fileName}`;
+  }
+  if (!video?.file?.id) {
+    if (video?.embedUrl) {
+      const yt = String(video.embedUrl).match(/(?:youtu\.be\/|v=|embed\/)([A-Za-z0-9_-]{6,})/);
+      if (yt) return `https://i.ytimg.com/vi/${yt[1]}/hqdefault.jpg`;
+    }
+    return null;
+  }
+  const idx = String(video.thumbnail ?? 0).padStart(2, "0");
+  return `${IWARA_IMG}/image/thumbnail/${video.file.id}/thumbnail-${idx}.jpg`;
+};
+
+const proxyIwaraImg = (rawUrl) =>
+  rawUrl
+    ? `/api/proxy/image?url=${encodeURIComponent(rawUrl)}&referer=${encodeURIComponent("https://www.iwara.tv/")}`
+    : null;
 
 // Normalize a video item from Iwara API to our common shape
 const normalizeIwaraVideo = (v) => {
   const thumbRaw = iwaraThumbnail(v);
+  const rawTags = (v.tags || [])
+    .map((t) => (typeof t === "string" ? t : t?.id || t?.name || ""))
+    .filter(Boolean);
   return {
     id:        v.id,
     slug:      v.id,
     iwaraId:   v.id,
     iwaraSlug: v.slug || "",
     title:     v.title || "Untitled",
-    // Pass referer so proxy/image sends Referer: https://www.iwara.tv/ to files.iwara.tv
-    thumbnail: thumbRaw
-      ? `/api/proxy/image?url=${encodeURIComponent(thumbRaw)}&referer=${encodeURIComponent("https://www.iwara.tv/")}`
-      : null,
+    // Pass referer so proxy/image sends Referer: https://www.iwara.tv/
+    thumbnail: proxyIwaraImg(thumbRaw),
+    duration:  formatIwaraDuration(v.file?.duration),
     views:     v.numViews  ?? 0,
     likes:     v.numLikes  ?? 0,
+    comments:  v.numComments ?? 0,
     author:    v.user?.name || v.user?.username || "",
+    authorUsername: v.user?.username || "",
     date:      v.createdAt ? v.createdAt.split("T")[0] : "",
-    tags:      (v.tags || []).map((t) => t.id || t),
+    tags:      filterBlockedTags(rawTags),
     rating:    v.rating || "",
+    embedUrl:  v.embedUrl || null,
     externalVideoUrl: `https://www.iwara.tv/video/${v.id}/${v.slug || ""}`,
     originalUrl:      `https://www.iwara.tv/video/${v.id}`,
     // Pass iwaraVideoId explicitly for detail page
@@ -2182,17 +2227,62 @@ app.get("/api/oreno3d/detail", async (req, res) => {
   }
 });
 
+const resolveIwaraStreamsFromInfo = async (info) => {
+  const fileUrl = info?.fileUrl;
+  if (!fileUrl) return { rawVideoUrls: [], debugInfo: ["No fileUrl on video"] };
+
+  const fileId = info.file?.id || "";
+  const fullUrl = toHttpsUrl(fileUrl);
+  const parsedUrl = new URL(fullUrl);
+  const expires = parsedUrl.searchParams.get("expires") || "";
+
+  const xVersion = createHash("sha1")
+    .update(`${fileId}_${expires}_5nFp9kmbNnHdAFhaqMvt`)
+    .digest("hex");
+
+  let sourcesData = null;
+  const streamHeaders = { "X-Version": xVersion, "User-Agent": "Mozilla/5.0" };
+  const debugInfo = [];
+
+  try {
+    debugInfo.push(`Trying iwaraFetch: ${fullUrl}`);
+    sourcesData = await iwaraFetch(fullUrl, streamHeaders);
+  } catch (e) {
+    debugInfo.push(`iwaraFetch failed: ${e.message}`);
+  }
+
+  const rawVideoUrls = [];
+  if (Array.isArray(sourcesData)) {
+    const qualityOrder = { Source: 0, "720": 1, "540": 2, "360": 3 };
+    const sorted = [...sourcesData].sort(
+      (a, b) => (qualityOrder[a.name] ?? 99) - (qualityOrder[b.name] ?? 99)
+    );
+    for (const src of sorted) {
+      const viewUrl = toHttpsUrl(src.src?.view || src.src?.download);
+      const downloadUrl = toHttpsUrl(src.src?.download || src.src?.view);
+      if (viewUrl) {
+        rawVideoUrls.push({
+          url: viewUrl,
+          downloadUrl,
+          referer: "https://www.iwara.tv/",
+          quality: src.name || "Unknown",
+        });
+      }
+    }
+  }
+  return { rawVideoUrls, debugInfo };
+};
+
 // ── Stream (signed video URLs from Iwara or Oreno3d fallback) ────
 app.get("/api/oreno3d/stream", async (req, res) => {
   const { iwaraId } = req.query;
   if (!iwaraId) return res.status(400).json({ error: "iwaraId required" });
-  
+
   try {
     console.log(`[Iwara Stream] Fetching for: ${iwaraId}`);
-    // Step 1: Get video info via ScraperAPI
     let info = null;
     try {
-      info = await iwaraFetch(`${IWARA_API}/video/${iwaraId}`);
+      info = await iwaraFetch(`${IWARA_API}/video/${encodeURIComponent(iwaraId)}`);
     } catch (e) {
       if (e.message.includes("404")) {
         console.warn("[Iwara Stream] Video deleted (404 Not Found) for:", iwaraId);
@@ -2202,51 +2292,123 @@ app.get("/api/oreno3d/stream", async (req, res) => {
       return res.json({ rawVideoUrls: [], cloudflareBlocked: true });
     }
 
-    const fileUrl = info?.fileUrl;
-    if (!fileUrl) return res.json({ rawVideoUrls: [] });
-
-    // Step 2: Compute X-Version header (sha1 signature) and fetch sources
-    const fileId = info.file?.id || "";
-    const fullUrl = fileUrl.startsWith("//") ? "https:" + fileUrl : fileUrl;
-    const parsedUrl = new URL(fullUrl);
-    const expires = parsedUrl.searchParams.get("expires") || "";
-    
-    const xVersion = createHash("sha1")
-      .update(`${fileId}_${expires}_5nFp9kmbNnHdAFhaqMvt`)
-      .digest("hex");
-
-    let sourcesData = null;
-    const streamHeaders = { "X-Version": xVersion, "User-Agent": "Mozilla/5.0" };
-    let debugInfo = [];
-    
-    try {
-      debugInfo.push(`Trying iwaraFetch: ${fullUrl}`);
-      sourcesData = await iwaraFetch(fullUrl, streamHeaders);
-    } catch (e) {
-      debugInfo.push(`iwaraFetch failed: ${e.message}`);
-    }
-
-    const rawVideoUrls = [];
-    if (Array.isArray(sourcesData)) {
-      const qualityOrder = { "Source": 0, "720": 1, "540": 2, "360": 3 };
-      const sorted = [...sourcesData].sort((a, b) =>
-        (qualityOrder[a.name] ?? 99) - (qualityOrder[b.name] ?? 99)
-      );
-      for (const src of sorted) {
-        if (src.src?.download) {
-          rawVideoUrls.push({
-            url: `https:${src.src.download}`,
-            referer: "https://www.iwara.tv/",
-            quality: src.name || "Unknown",
-          });
-        }
-      }
-    }
+    const { rawVideoUrls, debugInfo } = await resolveIwaraStreamsFromInfo(info);
     console.log(`[Iwara Stream] Got ${rawVideoUrls.length} sources`);
     res.json({ rawVideoUrls, debug: debugInfo });
   } catch (err) {
     console.error("[Iwara Stream] Error:", err.message);
     res.status(200).json({ error: err.message, rawVideoUrls: [] });
+  }
+});
+
+// ==========================================
+// IWARA.TV VIDEO ROUTES
+// ==========================================
+app.get("/api/iwara/list", async (req, res) => {
+  try {
+    const pageNum = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const sortKey = String(req.query.sort || "trending").toLowerCase();
+    const rating = String(req.query.rating || "all").toLowerCase();
+    const search = String(req.query.search || req.query.q || "").trim();
+    const tag = String(req.query.tag || "").trim();
+
+    const cacheKey = `${pageNum}|${sortKey}|${rating}|${search}|${tag}`;
+    const hit = IWARA_LIST_CACHE.get(cacheKey);
+    if (hit && Date.now() - hit.ts < IWARA_CACHE_TTL_MS) {
+      return res.json(hit.data);
+    }
+
+    const page0 = pageNum - 1;
+    let targetUrl;
+    if (search) {
+      targetUrl = `${IWARA_API}/search?type=video&page=${page0}&query=${encodeURIComponent(search)}`;
+    } else {
+      const apiSort = IWARA_SORT[sortKey] || "trending";
+      const params = new URLSearchParams({
+        page: String(page0),
+        limit: "24",
+        sort: apiSort,
+      });
+      if (rating === "general" || rating === "ecchi") {
+        params.set("rating", rating);
+      }
+      if (tag) {
+        params.set("tags", tag);
+      }
+      targetUrl = `${IWARA_API}/videos?${params.toString()}`;
+    }
+
+    const raw = await iwaraFetch(targetUrl);
+    const results = Array.isArray(raw?.results) ? raw.results : [];
+    const videos = filterBlockedItems(results.map(normalizeIwaraVideo));
+    const limit = Number(raw?.limit) || 24;
+    const total = Number(raw?.count) || videos.length;
+    const totalPages = Math.max(pageNum, Math.ceil(total / limit) || 1);
+    const hasMore = page0 * limit + results.length < total;
+
+    const payload = { videos, page: pageNum, totalPages, hasMore, total };
+    IWARA_LIST_CACHE.set(cacheKey, { ts: Date.now(), data: payload });
+    if (IWARA_LIST_CACHE.size > 100) {
+      const oldestKey = IWARA_LIST_CACHE.keys().next().value;
+      IWARA_LIST_CACHE.delete(oldestKey);
+    }
+
+    res.json(payload);
+  } catch (err) {
+    console.error("[Iwara] List error:", err.message);
+    res.status(502).json({ error: err.message || "Gagal memuat daftar video Iwara" });
+  }
+});
+
+app.get("/api/iwara/detail", async (req, res) => {
+  const id = String(req.query.id || "").trim();
+  if (!id) return res.status(400).json({ error: "Video ID required" });
+
+  try {
+    const hit = IWARA_DETAIL_CACHE.get(id);
+    if (hit && Date.now() - hit.ts < IWARA_CACHE_TTL_MS) {
+      return res.json(hit.data);
+    }
+
+    const info = await iwaraFetch(`${IWARA_API}/video/${encodeURIComponent(id)}`);
+    if (!info?.id) {
+      return res.status(404).json({ error: "Video Iwara tidak ditemukan" });
+    }
+
+    const base = normalizeIwaraVideo(info);
+    const [streamResult, relatedRaw] = await Promise.all([
+      resolveIwaraStreamsFromInfo(info).catch(() => ({ rawVideoUrls: [] })),
+      iwaraFetch(`${IWARA_API}/video/${encodeURIComponent(id)}/related`).catch(() => null),
+    ]);
+
+    const relatedItems = Array.isArray(relatedRaw?.results)
+      ? filterBlockedItems(relatedRaw.results.map(normalizeIwaraVideo)).slice(0, 12)
+      : [];
+
+    const avatarUrl = info.user?.avatar?.id
+      ? proxyIwaraImg(`${IWARA_IMG}/image/avatar/${info.user.avatar.id}/${info.user.avatar.name || `${info.user.avatar.id}.jpg`}`)
+      : null;
+
+    const payload = {
+      ...base,
+      description: info.body || "",
+      authorAvatar: avatarUrl,
+      rawVideoUrls: streamResult.rawVideoUrls || [],
+      privateVideo: Boolean(info.private),
+      related: relatedItems,
+    };
+
+    IWARA_DETAIL_CACHE.set(id, { ts: Date.now(), data: payload });
+    if (IWARA_DETAIL_CACHE.size > 100) {
+      const oldestKey = IWARA_DETAIL_CACHE.keys().next().value;
+      IWARA_DETAIL_CACHE.delete(oldestKey);
+    }
+
+    res.json(payload);
+  } catch (err) {
+    console.error("[Iwara] Detail error:", err.message);
+    const status = err.message?.includes("404") ? 404 : 502;
+    res.status(status).json({ error: err.message || "Gagal memuat detail video Iwara" });
   }
 });
 

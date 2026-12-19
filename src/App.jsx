@@ -39,6 +39,8 @@ const FapelloPage = lazy(() => import("./pages/FapelloPage"));
 const FapelloDetailPage = lazy(() => import("./pages/FapelloDetailPage"));
 const Oreno3dPage = lazy(() => import("./pages/Oreno3dPage"));
 const Oreno3dDetailPage = lazy(() => import("./pages/Oreno3dDetailPage"));
+const IwaraPage = lazy(() => import("./pages/IwaraPage"));
+const IwaraDetailPage = lazy(() => import("./pages/IwaraDetailPage"));
 const HentaiPlayPage = lazy(() => import("./pages/HentaiPlayPage"));
 const HentaiPlayDetailPage = lazy(() => import("./pages/HentaiPlayDetailPage"));
 const FavoritesPage = lazy(() => import("./pages/FavoritesPage"));
@@ -80,6 +82,7 @@ const RESTORABLE_CATALOG_ROUTES = new Set([
   "/coomer",
   "/fapello",
   "/oreno3d",
+  "/iwara",
   "/cosplay",
   "/cavporn",
   "/doujin",
@@ -139,6 +142,9 @@ const AnimatedRoutes = ({ onOpenSidebar, onOpenSearch }) => {
 
             <Route path="/oreno3d" element={<Oreno3dPage onOpenSidebar={onOpenSidebar} />} />
             <Route path="/oreno3d/:id" element={<Oreno3dDetailPage />} />
+            <Route path="/iwara" element={<IwaraPage onOpenSidebar={onOpenSidebar} />} />
+            <Route path="/iwara/:id" element={<IwaraDetailPage />} />
+            <Route path="/iwara/:id/*" element={<IwaraDetailPage />} />
             <Route path="/balbums" element={<Navigate to="/oreno3d" replace />} />
             <Route path="/balbums/*" element={<Navigate to="/oreno3d" replace />} />
 
