@@ -17,6 +17,7 @@ import {
   Shirt,
   Sparkles,
   MonitorPlay,
+  Cloud,
 } from "lucide-react";
 
 export const NAV_CATEGORIES = [
@@ -109,6 +110,14 @@ export const NAV_CATEGORIES = [
         icon: MonitorPlay,
         desc: "Video 3D MMD langsung iwara.tv",
         accent: "from-sky-500 to-indigo-600",
+      },
+      {
+        name: "TeraBox Watch",
+        path: "/terabox",
+        icon: Cloud,
+        badge: "Player",
+        desc: "Putar link video & file TeraBox",
+        accent: "from-blue-500 to-cyan-500",
       },
     ],
   },

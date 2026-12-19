@@ -3819,6 +3819,158 @@ app.get("/api/anime/sync/status", async (req, res) => {
   }
 });
 
+// ==========================================
+// TERABOX WATCH / STREAM RESOLVER & PROXY
+// ==========================================
+app.post("/api/terabox/resolve", async (req, res) => {
+  try {
+    const {
+      resolveRequestCookie,
+      resolveTeraBoxShare,
+    } = await import("./_lib/terabox.js");
+    const { url, pwd = "", dir = "" } = req.body || {};
+    const cookie = resolveRequestCookie(req);
+    const data = await resolveTeraBoxShare({ url, pwd, dir, cookie });
+    res.json(data);
+  } catch (err) {
+    const status = err.needsPassword ? 401 : err.blocked ? 403 : 400;
+    res.status(status).json({
+      error: err.message || "Gagal memuat link TeraBox.",
+      needsPassword: Boolean(err.needsPassword),
+      needsCookie: Boolean(err.needsCookie),
+      blocked: Boolean(err.blocked),
+    });
+  }
+});
+
+app.post("/api/terabox/stream", async (req, res) => {
+  try {
+    const {
+      resolveRequestCookie,
+      resolveTeraBoxStream,
+    } = await import("./_lib/terabox.js");
+    const cookie = resolveRequestCookie(req);
+    const data = await resolveTeraBoxStream({
+      ...(req.body || {}),
+      cookie,
+    });
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: err.message || "Gagal menyiapkan stream TeraBox." });
+  }
+});
+
+app.get("/api/terabox/m3u8", async (req, res) => {
+  try {
+    const {
+      getStreamSession,
+      isAllowedTeraBoxMediaUrl,
+      fetchTeraBoxProxyResponse,
+      resolveRequestCookie,
+    } = await import("./_lib/terabox.js");
+
+    const { sid = "", target = "" } = req.query;
+    if (!target || !isAllowedTeraBoxMediaUrl(String(target))) {
+      return res.status(400).send("Invalid TeraBox stream target");
+    }
+
+    const session = getStreamSession(String(sid)) || {
+      cookie: resolveRequestCookie(req),
+      referer: "https://www.1024terabox.com/",
+    };
+
+    const upstream = await fetchTeraBoxProxyResponse(String(target), session);
+    if (!upstream.ok) {
+      return res.status(upstream.status).send(`TeraBox stream HTTP ${upstream.status}`);
+    }
+
+    const text = await upstream.text();
+    if (!text.includes("#EXTM3U")) {
+      return res.status(502).send("Response bukan playlist M3U8 yang valid.");
+    }
+
+    const sidParam = encodeURIComponent(String(sid));
+    const rewriteTarget = (rawLine) => {
+      const abs = new URL(rawLine, String(target)).href;
+      if (!isAllowedTeraBoxMediaUrl(abs)) return rawLine;
+      const isNestedPlaylist = abs.includes(".m3u8") || abs.includes("/share/streaming");
+      const endpoint = isNestedPlaylist ? "/api/terabox/m3u8" : "/api/terabox/media";
+      return `${endpoint}?sid=${sidParam}&target=${encodeURIComponent(abs)}`;
+    };
+
+    const rewritten = text
+      .split(/\r?\n/)
+      .map((line) => {
+        const trimmed = line.trim();
+        if (!trimmed) return line;
+        if (trimmed.startsWith("#")) {
+          return line.replace(/URI="([^"]+)"/g, (_, uri) => `URI="${rewriteTarget(uri)}"`);
+        }
+        return rewriteTarget(trimmed);
+      })
+      .join("\n");
+
+    res.setHeader("Content-Type", "application/vnd.apple.mpegurl");
+    res.setHeader("Cache-Control", "no-store");
+    res.send(rewritten);
+  } catch (err) {
+    console.error("[TeraBox M3U8 Error]:", err.message);
+    if (!res.headersSent) res.status(500).send(err.message);
+  }
+});
+
+app.get("/api/terabox/media", async (req, res) => {
+  try {
+    const {
+      getStreamSession,
+      isAllowedTeraBoxMediaUrl,
+      fetchTeraBoxProxyResponse,
+      resolveRequestCookie,
+    } = await import("./_lib/terabox.js");
+
+    const { sid = "", target = "", download = "", filename = "video.mp4" } = req.query;
+    if (!target || !isAllowedTeraBoxMediaUrl(String(target))) {
+      return res.status(400).send("Invalid TeraBox media target");
+    }
+
+    const session = getStreamSession(String(sid)) || {
+      cookie: resolveRequestCookie(req),
+      referer: "https://www.1024terabox.com/",
+    };
+
+    const extraHeaders = {};
+    if (req.headers.range) {
+      extraHeaders.Range = req.headers.range;
+    }
+
+    const upstream = await fetchTeraBoxProxyResponse(String(target), session, extraHeaders);
+    if (!upstream.ok && upstream.status !== 206) {
+      return res.status(upstream.status).send(`TeraBox media HTTP ${upstream.status}`);
+    }
+
+    const contentType = upstream.headers.get("content-type");
+    const contentRange = upstream.headers.get("content-range");
+    const contentLength = upstream.headers.get("content-length");
+    const acceptRanges = upstream.headers.get("accept-ranges");
+
+    res.setHeader("Content-Type", contentType || "video/mp4");
+    if (contentRange) res.setHeader("Content-Range", contentRange);
+    if (contentLength) res.setHeader("Content-Length", contentLength);
+    if (acceptRanges) res.setHeader("Accept-Ranges", acceptRanges);
+    if (download === "1" || download === "true") {
+      const safeName = String(filename).replace(/["\r\n]/g, "");
+      res.setHeader("Content-Disposition", `attachment; filename="${safeName}"`);
+    }
+
+    res.status(upstream.status);
+    upstream.body.pipe(res);
+    upstream.body.on("error", () => res.end());
+  } catch (err) {
+    console.error("[TeraBox Media Error]:", err.message);
+    if (!res.headersSent) res.status(500).send(err.message);
+  }
+});
+
 app.use(express.static(distPath));
 
 app.get(/.*/, (req, res) => {

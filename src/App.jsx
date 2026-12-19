@@ -41,6 +41,7 @@ const Oreno3dPage = lazy(() => import("./pages/Oreno3dPage"));
 const Oreno3dDetailPage = lazy(() => import("./pages/Oreno3dDetailPage"));
 const IwaraPage = lazy(() => import("./pages/IwaraPage"));
 const IwaraDetailPage = lazy(() => import("./pages/IwaraDetailPage"));
+const TeraBoxPage = lazy(() => import("./pages/TeraBoxPage"));
 const HentaiPlayPage = lazy(() => import("./pages/HentaiPlayPage"));
 const HentaiPlayDetailPage = lazy(() => import("./pages/HentaiPlayDetailPage"));
 const FavoritesPage = lazy(() => import("./pages/FavoritesPage"));
@@ -145,6 +146,7 @@ const AnimatedRoutes = ({ onOpenSidebar, onOpenSearch }) => {
             <Route path="/iwara" element={<IwaraPage onOpenSidebar={onOpenSidebar} />} />
             <Route path="/iwara/:id" element={<IwaraDetailPage />} />
             <Route path="/iwara/:id/*" element={<IwaraDetailPage />} />
+            <Route path="/terabox" element={<TeraBoxPage />} />
             <Route path="/balbums" element={<Navigate to="/oreno3d" replace />} />
             <Route path="/balbums/*" element={<Navigate to="/oreno3d" replace />} />
 
