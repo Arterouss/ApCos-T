@@ -364,11 +364,20 @@ export async function resolveTeraBoxShare({ url, pwd = "", dir = "", cookie = ""
         break;
       }
 
-      if (errno === 400141 || errno === 116 || errno === 118) {
+      if (
+        errno === 400141 ||
+        errno === 400210 ||
+        errno === 116 ||
+        errno === 118 ||
+        String(json?.errmsg || "").toLowerCase().includes("dragdrop")
+      ) {
         blocked = true;
-        lastError = cookie
-          ? "Sesi cookie TeraBox kedaluwarsa atau perlu verifikasi ulang."
-          : "TeraBox meminta sesi login (cookie ndus) untuk membuka link ini.";
+        lastError =
+          errno === 400210 || String(json?.errmsg || "").toLowerCase().includes("dragdrop")
+            ? "TeraBox meminta verifikasi slider CAPTCHA (dragdrop) karena akses berasal dari IP server/cloud."
+            : cookie
+              ? "Sesi cookie TeraBox kedaluwarsa atau terkena verifikasi keamanan."
+              : "TeraBox meminta sesi login (cookie ndus) untuk membuka link ini.";
         continue;
       }
 

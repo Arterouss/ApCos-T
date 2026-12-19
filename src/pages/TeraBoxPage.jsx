@@ -435,11 +435,15 @@ export default function TeraBoxPage() {
               <div className="space-y-1">
                 <h3 className="text-sm font-bold text-white">Gagal Memuat Link TeraBox</h3>
                 <p className="text-xs text-gray-300 leading-relaxed">{resolveError}</p>
-                {errorFlags.needsCookie && (
+                {errorFlags.blocked ? (
+                  <p className="text-[11px] text-amber-300 leading-relaxed">
+                    Catatan: IP server Vercel sering diblokir verifikasi slider TeraBox. Kamu bisa membuka link asli di browser, menjalankan server di perangkat lokal (`npm start`), atau memasang API resolver pihak ketiga di `TERABOX_RESOLVER_URL` (.env / Vercel).
+                  </p>
+                ) : errorFlags.needsCookie ? (
                   <p className="text-[11px] text-amber-300">
                     Tip: Klik tombol <strong>Cookie ndus</strong> di atas untuk memasukkan cookie akun TeraBox kamu agar akses stream lebih lancar.
                   </p>
-                )}
+                ) : null}
               </div>
             </div>
 
