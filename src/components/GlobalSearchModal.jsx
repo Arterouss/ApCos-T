@@ -13,7 +13,9 @@ import {
   ExternalLink,
   ChevronRight,
   TrendingUp,
-  Tag
+  Tag,
+  History,
+  Trash2,
 } from "lucide-react";
 import axios from "axios";
 import { useVault } from "../context/VaultContext";
@@ -54,8 +56,28 @@ const SOURCE_CONFIG = {
   javtiful: { label: "Javtiful", color: "from-amber-500 to-rose-600", badge: "bg-amber-500/20 text-amber-300 border-amber-500/30" },
   oreno3d: { label: "Oreno3D", color: "from-teal-500 to-violet-600", badge: "bg-teal-500/20 text-teal-300 border-teal-500/30" },
   iwara: { label: "Iwara", color: "from-sky-500 to-indigo-600", badge: "bg-sky-500/20 text-sky-300 border-sky-500/30" },
+  favorites: { label: "Favorit", color: "from-rose-500 to-pink-600", badge: "bg-rose-500/20 text-rose-300 border-rose-500/30" },
   personal_photo: { label: "Foto Telegram", color: "from-blue-500 to-emerald-500", badge: "bg-blue-500/20 text-blue-300 border-blue-500/30" },
 };
+
+const SEARCH_HISTORY_KEY = "apicos_search_history";
+
+function readSearchHistory() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SEARCH_HISTORY_KEY) || "[]");
+    return Array.isArray(raw) ? raw.filter((s) => typeof s === "string" && s.trim()) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeSearchHistory(list) {
+  try {
+    localStorage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(list));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 export default function GlobalSearchModal({ isOpen, onClose }) {
   const navigate = useNavigate();
@@ -68,6 +90,30 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
   const [results, setResults] = useState([]);
   const [sourceCounts, setSourceCounts] = useState({});
   const [photoCache, setPhotoCache] = useState(null);
+  const [searchHistory, setSearchHistory] = useState(readSearchHistory);
+
+  const pushSearchHistory = useCallback((term) => {
+    const clean = String(term || "").trim();
+    if (clean.length < 2) return;
+    setSearchHistory((prev) => {
+      const next = [clean, ...prev.filter((s) => s.toLowerCase() !== clean.toLowerCase())].slice(0, 8);
+      writeSearchHistory(next);
+      return next;
+    });
+  }, []);
+
+  const removeSearchHistoryItem = (term) => {
+    setSearchHistory((prev) => {
+      const next = prev.filter((s) => s !== term);
+      writeSearchHistory(next);
+      return next;
+    });
+  };
+
+  const clearSearchHistory = () => {
+    setSearchHistory([]);
+    writeSearchHistory([]);
+  };
 
   useBodyScrollLock(isOpen);
 
@@ -346,7 +392,41 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
             return [];
           }
         })(),
+        // 9. Local Favorites (instant match)
+        (async () => {
+          try {
+            const rawFavs = JSON.parse(localStorage.getItem("apicos_favorites") || "[]");
+            if (!Array.isArray(rawFavs)) return [];
+            const lowerQ = q.toLowerCase();
+            return rawFavs
+              .filter((f) => {
+                const hay = `${f.title || ""} ${f.source || ""} ${f.type || ""} ${f.folder || ""}`.toLowerCase();
+                return hay.includes(lowerQ);
+              })
+              .slice(0, 12)
+              .map((fav) => ({
+                id: `fav-${fav.id || fav.link}`,
+                source: "favorites",
+                title: fav.title || "Favorit",
+                thumbnail: fav.cover_url || fav.thumbnail || null,
+                duration: fav.folder || fav.type || "Favorit",
+                extra: fav.source || "Tersimpan",
+                onClick: () => {
+                  if (fav.link?.startsWith("http")) {
+                    window.open(fav.link, "_blank", "noopener,noreferrer");
+                  } else {
+                    navigate(fav.link || "/favorites");
+                  }
+                  onClose();
+                },
+              }));
+          } catch {
+            return [];
+          }
+        })(),
       ];
+
+      pushSearchHistory(q);
 
       const settled = await Promise.allSettled(promises);
       const combined = [];
@@ -366,7 +446,7 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
       setSourceCounts(counts);
       setLoading(false);
     },
-    [getPersonalPhotos, navigate, onClose]
+    [getPersonalPhotos, navigate, onClose, pushSearchHistory]
   );
 
   // Debounce search input
@@ -530,15 +610,58 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
           <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 custom-scrollbar min-h-[250px]">
             {/* Initial State */}
             {!query && (
-              <div className="py-16 text-center flex flex-col items-center justify-center gap-3">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-pink-500/20 to-purple-500/20 border border-pink-500/30 flex items-center justify-center text-pink-400 mb-2">
+              <div className="py-10 text-center flex flex-col items-center justify-center gap-4">
+                {searchHistory.length > 0 && (
+                  <div className="w-full max-w-xl text-left bg-white/[0.03] border border-white/[0.07] rounded-2xl p-3.5 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400 inline-flex items-center gap-1.5">
+                        <History size={13} className="text-accent-soft" />
+                        Riwayat Pencarian
+                      </span>
+                      <button
+                        type="button"
+                        onClick={clearSearchHistory}
+                        className="text-[11px] text-gray-500 hover:text-rose-400 inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Trash2 size={11} />
+                        Hapus Semua
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {searchHistory.map((term) => (
+                        <div
+                          key={term}
+                          className="inline-flex items-center rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-xs text-gray-200 transition-colors"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setQuery(term)}
+                            className="pl-3 pr-1.5 py-1 cursor-pointer"
+                          >
+                            {term}
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Hapus riwayat ${term}`}
+                            onClick={() => removeSearchHistoryItem(term)}
+                            className="pr-2 pl-0.5 py-1 text-gray-500 hover:text-rose-400 cursor-pointer"
+                          >
+                            <X size={11} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-pink-500/20 to-purple-500/20 border border-pink-500/30 flex items-center justify-center text-pink-400">
                   <Sparkles size={28} />
                 </div>
                 <h3 className="text-white font-bold text-base sm:text-lg">
                   Pencarian Terpadu ApiCos
                 </h3>
                 <p className="text-gray-400 text-xs sm:text-sm max-w-md">
-                  Ketik kata kunci apa saja untuk mencari video Hentai, animasi 3D Porn3dx, komik Doujin & Nhentai, hingga foto galeri pribadi Anda secara serentak.
+                  Ketik kata kunci apa saja untuk mencari video Hentai, animasi 3D Porn3dx, Oreno3D, Iwara, komik Doujin & Nhentai, hingga koleksi Favorit dan foto pribadi secara serentak.
                 </p>
               </div>
             )}

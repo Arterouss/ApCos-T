@@ -347,3 +347,9 @@ export async function scrapeOreno3dDetail(id) {
     related,
   };
 }
+
+export function clearOreno3dCache() {
+  const count = LIST_CACHE.size;
+  LIST_CACHE.clear();
+  return count;
+}

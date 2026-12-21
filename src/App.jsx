@@ -13,6 +13,7 @@ import Sidebar from "./components/Sidebar";
 import TopHeader from "./components/TopHeader";
 import MobileBottomNav from "./components/MobileBottomNav";
 import CamouflageOverlay from "./components/CamouflageOverlay";
+import ErrorBoundary from "./components/ErrorBoundary";
 
 import { PortalProvider, usePortalMode } from "./context/PortalContext";
 import { VaultProvider } from "./context/VaultContext";
@@ -42,6 +43,7 @@ const Oreno3dDetailPage = lazy(() => import("./pages/Oreno3dDetailPage"));
 const IwaraPage = lazy(() => import("./pages/IwaraPage"));
 const IwaraDetailPage = lazy(() => import("./pages/IwaraDetailPage"));
 const TeraBoxPage = lazy(() => import("./pages/TeraBoxPage"));
+const StatusPage = lazy(() => import("./pages/StatusPage"));
 const HentaiPlayPage = lazy(() => import("./pages/HentaiPlayPage"));
 const HentaiPlayDetailPage = lazy(() => import("./pages/HentaiPlayDetailPage"));
 const FavoritesPage = lazy(() => import("./pages/FavoritesPage"));
@@ -109,9 +111,10 @@ const AnimatedRoutes = ({ onOpenSidebar, onOpenSearch }) => {
   return (
     <>
       <ScrollToTop />
-      <Suspense fallback={<PageLoader />}>
-        <AnimatePresence mode="wait">
-          <Routes location={location} key={location.pathname}>
+      <ErrorBoundary resetKey={location.pathname}>
+        <Suspense fallback={<PageLoader />}>
+          <AnimatePresence mode="wait">
+            <Routes location={location} key={location.pathname}>
             <Route
               path="/"
               element={<Home onOpenSidebar={onOpenSidebar} onOpenSearch={onOpenSearch} />}
@@ -147,6 +150,7 @@ const AnimatedRoutes = ({ onOpenSidebar, onOpenSearch }) => {
             <Route path="/iwara/:id" element={<IwaraDetailPage />} />
             <Route path="/iwara/:id/*" element={<IwaraDetailPage />} />
             <Route path="/terabox" element={<TeraBoxPage />} />
+            <Route path="/status" element={<StatusPage />} />
             <Route path="/balbums" element={<Navigate to="/oreno3d" replace />} />
             <Route path="/balbums/*" element={<Navigate to="/oreno3d" replace />} />
 
@@ -172,6 +176,7 @@ const AnimatedRoutes = ({ onOpenSidebar, onOpenSearch }) => {
           </Routes>
         </AnimatePresence>
       </Suspense>
+      </ErrorBoundary>
     </>
   );
 };
@@ -218,25 +223,27 @@ function App() {
   }, []);
 
   return (
-    <Router>
-      <ThemeProvider>
-        <PortalProvider>
-          <VaultProvider>
-            <CamouflageOverlay />
-            <AppContent
-              isSidebarOpen={isSidebarOpen}
-              setIsSidebarOpen={setIsSidebarOpen}
-              onOpenSidebar={onOpenSidebar}
-              onOpenSearch={onOpenSearch}
-              isGlobalSearchOpen={isGlobalSearchOpen}
-              onCloseSearch={onCloseSearch}
-              isRailCollapsed={isRailCollapsed}
-              onToggleRail={onToggleRail}
-            />
-          </VaultProvider>
-        </PortalProvider>
-      </ThemeProvider>
-    </Router>
+    <ErrorBoundary>
+      <Router>
+        <ThemeProvider>
+          <PortalProvider>
+            <VaultProvider>
+              <CamouflageOverlay />
+              <AppContent
+                isSidebarOpen={isSidebarOpen}
+                setIsSidebarOpen={setIsSidebarOpen}
+                onOpenSidebar={onOpenSidebar}
+                onOpenSearch={onOpenSearch}
+                isGlobalSearchOpen={isGlobalSearchOpen}
+                onCloseSearch={onCloseSearch}
+                isRailCollapsed={isRailCollapsed}
+                onToggleRail={onToggleRail}
+              />
+            </VaultProvider>
+          </PortalProvider>
+        </ThemeProvider>
+      </Router>
+    </ErrorBoundary>
   );
 }
 

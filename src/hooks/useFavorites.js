@@ -2,12 +2,33 @@ import { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 
 const STORAGE_KEY = "apicos_favorites";
+const FOLDERS_KEY = "apicos_favorite_folders";
 const SYNC_KEY_STORAGE = "apicos_favorites_sync_key";
 const SYNC_TS_STORAGE = "apicos_favorites_updated_at";
 const DEFAULT_SYNC_KEY = "apicos-main";
 
 let initialSyncStarted = false;
 let currentSyncState = { status: "idle", lastSyncedAt: null };
+
+function getStoredFolders() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(FOLDERS_KEY) || "[]");
+    return Array.isArray(raw) ? raw.filter((s) => typeof s === "string" && s.trim()) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalFolders(folders) {
+  try {
+    const cleaned = Array.from(new Set(folders.map((f) => String(f || "").trim()).filter(Boolean)));
+    localStorage.setItem(FOLDERS_KEY, JSON.stringify(cleaned));
+    window.dispatchEvent(new Event("apicos_favorites_updated"));
+    return cleaned;
+  } catch {
+    return [];
+  }
+}
 
 function getStoredFavorites() {
   try {
@@ -121,6 +142,7 @@ async function pullOrMergeFromCloud(keyOverride = null, forceMerge = false) {
 
 export function useFavorites() {
   const [favorites, setFavorites] = useState(getStoredFavorites);
+  const [customFolders, setCustomFolders] = useState(getStoredFolders);
   const [syncKey, setSyncKeyState] = useState(getStoredSyncKey);
   const [syncState, setSyncState] = useState(currentSyncState);
 
@@ -128,6 +150,7 @@ export function useFavorites() {
   useEffect(() => {
     const handleUpdate = () => {
       setFavorites(getStoredFavorites());
+      setCustomFolders(getStoredFolders());
       setSyncKeyState(getStoredSyncKey());
     };
     const handleSyncEvent = (e) => {
@@ -278,8 +301,70 @@ export function useFavorites() {
     return addedCount;
   }, [saveFavorites]);
 
+  const folders = Array.from(
+    new Set([
+      ...customFolders,
+      ...favorites.map((f) => (typeof f?.folder === "string" ? f.folder.trim() : "")).filter(Boolean),
+    ])
+  );
+
+  const createFolder = useCallback((name) => {
+    const trimmed = String(name || "").trim().slice(0, 32);
+    if (!trimmed) return false;
+    const next = writeLocalFolders([...getStoredFolders(), trimmed]);
+    setCustomFolders(next);
+    return true;
+  }, []);
+
+  const deleteFolder = useCallback((name) => {
+    const target = String(name || "").trim();
+    if (!target) return;
+    const nextFolders = writeLocalFolders(getStoredFolders().filter((f) => f !== target));
+    setCustomFolders(nextFolders);
+    const current = getStoredFavorites();
+    let changed = false;
+    const updated = current.map((f) => {
+      if (f.folder === target) {
+        changed = true;
+        const copy = { ...f };
+        delete copy.folder;
+        return copy;
+      }
+      return f;
+    });
+    if (changed) saveFavorites(updated);
+  }, [saveFavorites]);
+
+  const setFavoriteFolder = useCallback((idOrLink, folderName) => {
+    const str = String(idOrLink || "");
+    if (!str) return;
+    const cleaned = String(folderName || "").trim();
+    if (cleaned) {
+      const nextFolders = writeLocalFolders([...getStoredFolders(), cleaned]);
+      setCustomFolders(nextFolders);
+    }
+    const updated = getStoredFavorites().map((f) => {
+      const matches =
+        String(f.id) === str ||
+        String(f.link) === str ||
+        (f.slug && String(f.slug) === str);
+      if (!matches) return f;
+      if (!cleaned) {
+        const copy = { ...f };
+        delete copy.folder;
+        return copy;
+      }
+      return { ...f, folder: cleaned };
+    });
+    saveFavorites(updated);
+  }, [saveFavorites]);
+
   return {
     favorites,
+    folders,
+    createFolder,
+    deleteFolder,
+    setFavoriteFolder,
     addFavorite,
     removeFavorite,
     isFavorite,

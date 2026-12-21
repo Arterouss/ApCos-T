@@ -22,6 +22,8 @@ import {
   FileDown,
   Cloud,
   RefreshCw,
+  Folder,
+  FolderPlus,
 } from "lucide-react";
 import { useFavorites } from "../hooks/useFavorites";
 import { usePersistentState, useScrollRestoration } from "../hooks/usePersistentState";
@@ -44,6 +46,10 @@ const CATEGORIES = [
 export default function FavoritesPage({ onOpenSidebar }) {
   const {
     favorites,
+    folders,
+    createFolder,
+    deleteFolder,
+    setFavoriteFolder,
     removeFavorite,
     importFavorites,
     syncKey,
@@ -51,6 +57,9 @@ export default function FavoritesPage({ onOpenSidebar }) {
     syncNow,
   } = useFavorites();
   const [activeCategory, setActiveCategory] = usePersistentState("fav_category", "all");
+  const [activeFolder, setActiveFolder] = usePersistentState("fav_folder", "__all__");
+  const [newFolderName, setNewFolderName] = useState("");
+  const [showNewFolder, setShowNewFolder] = useState(false);
   const [searchQuery, setSearchQuery] = usePersistentState("fav_search", "");
   const [downloadingId, setDownloadingId] = useState(null);
   const [toast, setToast] = useState(null);
@@ -140,7 +149,14 @@ export default function FavoritesPage({ onOpenSidebar }) {
         const matchTitle = (fav.title || "").toLowerCase().includes(q);
         const matchType = (fav.type || "").toLowerCase().includes(q);
         const matchSource = (fav.source || "").toLowerCase().includes(q);
-        if (!matchTitle && !matchType && !matchSource) return false;
+        const matchFolder = (fav.folder || "").toLowerCase().includes(q);
+        if (!matchTitle && !matchType && !matchSource && !matchFolder) return false;
+      }
+
+      // Filter by custom folder
+      if (activeFolder === "__none__" && fav.folder) return false;
+      if (activeFolder !== "__all__" && activeFolder !== "__none__" && fav.folder !== activeFolder) {
+        return false;
       }
 
       // Filter by category
@@ -199,7 +215,19 @@ export default function FavoritesPage({ onOpenSidebar }) {
 
       return true;
     });
-  }, [favorites, activeCategory, searchQuery]);
+  }, [favorites, activeCategory, activeFolder, searchQuery]);
+
+  const handleAddFolder = (e) => {
+    e.preventDefault();
+    const name = newFolderName.trim();
+    if (!name) return;
+    if (createFolder(name)) {
+      setActiveFolder(name);
+      setNewFolderName("");
+      setShowNewFolder(false);
+      showToast("success", `Folder "${name}" ditambahkan.`);
+    }
+  };
 
   return (
     <div className="min-h-screen text-white pt-6 md:pt-10 px-4 sm:px-6 md:px-8 pb-24 relative overflow-hidden bg-surface">
@@ -387,6 +415,102 @@ export default function FavoritesPage({ onOpenSidebar }) {
                 )}
               </div>
             </div>
+
+            {/* Custom Folder / Collection Chips */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 inline-flex items-center gap-1 mr-1">
+                <Folder size={12} className="text-accent-soft" /> Folder:
+              </span>
+              <button
+                type="button"
+                onClick={() => setActiveFolder("__all__")}
+                className={`chip ${activeFolder === "__all__" ? "chip-active" : ""}`}
+              >
+                Semua ({favorites.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveFolder("__none__")}
+                className={`chip ${activeFolder === "__none__" ? "chip-active" : ""}`}
+              >
+                Tanpa Folder
+              </button>
+              {folders.map((folder) => {
+                const count = favorites.filter((f) => f.folder === folder).length;
+                const active = activeFolder === folder;
+                return (
+                  <div
+                    key={folder}
+                    className={`inline-flex items-center rounded-full border text-xs font-semibold transition-all ${
+                      active
+                        ? "bg-accent text-[#fff] border-accent"
+                        : "bg-surface-50 text-gray-300 border-white/10 hover:border-white/25"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setActiveFolder(folder)}
+                      className="pl-3 pr-1.5 py-1 cursor-pointer"
+                    >
+                      {folder} ({count})
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Hapus folder ${folder}`}
+                      onClick={() => {
+                        deleteFolder(folder);
+                        if (activeFolder === folder) setActiveFolder("__all__");
+                        showToast("info", `Folder "${folder}" dihapus.`);
+                      }}
+                      className={`pr-2 pl-0.5 py-1 cursor-pointer ${
+                        active ? "text-white/80 hover:text-white" : "text-gray-500 hover:text-rose-400"
+                      }`}
+                    >
+                      <X size={12} />
+                    </button>
+                  </div>
+                );
+              })}
+
+              {showNewFolder ? (
+                <form onSubmit={handleAddFolder} className="inline-flex items-center gap-1">
+                  <input
+                    type="text"
+                    value={newFolderName}
+                    onChange={(e) => setNewFolderName(e.target.value)}
+                    placeholder="Nama folder..."
+                    maxLength={32}
+                    autoFocus
+                    className="h-7 px-2.5 rounded-full bg-surface-200 border border-accent/40 text-xs text-white placeholder-gray-500 focus:outline-none w-32"
+                  />
+                  <button
+                    type="submit"
+                    className="h-7 px-2.5 rounded-full bg-accent text-[#fff] text-[11px] font-bold cursor-pointer"
+                  >
+                    Tambah
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowNewFolder(false);
+                      setNewFolderName("");
+                    }}
+                    className="p-1 text-gray-400 hover:text-white cursor-pointer"
+                  >
+                    <X size={13} />
+                  </button>
+                </form>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowNewFolder(true)}
+                  className="chip border-dashed border-white/20 text-gray-300 hover:text-white"
+                >
+                  <FolderPlus size={12} />
+                  <span>Folder Baru</span>
+                </button>
+              )}
+            </div>
           </div>
         )}
 
@@ -538,14 +662,37 @@ export default function FavoritesPage({ onOpenSidebar }) {
                       <h3 className="text-[13px] sm:text-[13.5px] font-semibold text-gray-100 line-clamp-2 leading-snug group-hover:text-accent-soft transition-colors">
                         {fav.title || "Tanpa Judul"}
                       </h3>
-                      {fav.source && (
-                        <div className="pt-1.5 border-t border-white/[0.05] text-[10.5px] text-gray-500 font-medium flex items-center justify-between">
-                          <span>{fav.source}</span>
-                          {isExternal && <ExternalLink size={11} className="text-gray-400" />}
-                        </div>
-                      )}
+                      <div className="pt-1.5 border-t border-white/[0.05] text-[10.5px] text-gray-500 font-medium flex items-center justify-between gap-2">
+                        <span className="truncate">{fav.source || "Favorit"}</span>
+                        {isExternal && <ExternalLink size={11} className="text-gray-400 shrink-0" />}
+                      </div>
                     </div>
                   </CardWrapper>
+                  {/* Inline Folder Assign */}
+                  <div className="px-3 pb-2.5 bg-surface-50 flex items-center gap-1.5">
+                    <Folder size={11} className="text-gray-500 shrink-0" />
+                    <select
+                      aria-label={`Pilih folder untuk ${fav.title || "favorit"}`}
+                      value={fav.folder || ""}
+                      onChange={(e) => {
+                        setFavoriteFolder(fav.id || fav.link, e.target.value);
+                        showToast(
+                          "success",
+                          e.target.value
+                            ? `Dipindahkan ke folder "${e.target.value}".`
+                            : "Dikeluarkan dari folder."
+                        );
+                      }}
+                      className="w-full bg-surface-200 border border-white/[0.07] rounded-lg px-2 py-1 text-[10.5px] text-gray-300 focus:outline-none focus:border-accent/40 cursor-pointer"
+                    >
+                      <option value="">Tanpa Folder</option>
+                      {folders.map((folder) => (
+                        <option key={folder} value={folder}>
+                          {folder}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </article>
               );
             })}

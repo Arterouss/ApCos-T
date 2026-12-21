@@ -34,6 +34,7 @@ import {
   addTeraBoxHistory,
   removeTeraBoxHistory,
 } from "../services/teraboxService";
+import { recordWatchHistory } from "../hooks/useWatchHistory";
 
 export default function TeraBoxPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -147,6 +148,14 @@ export default function TeraBoxPage() {
           count: data.files?.length || 0,
         });
         setHistory(updatedHist);
+        recordWatchHistory({
+          id: `terabox-${data.canonicalUrl || targetUrl}`,
+          link: `/terabox?url=${encodeURIComponent(data.canonicalUrl || targetUrl)}`,
+          title: data.title || data.files?.[0]?.name || "TeraBox Share",
+          cover_url: data.files?.find((f) => f.thumb)?.thumb || null,
+          type: "TeraBox",
+          source: "TeraBox",
+        });
 
         if (!dir) {
           setSearchParams({ url: targetUrl }, { replace: true });

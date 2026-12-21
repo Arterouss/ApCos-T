@@ -18,6 +18,7 @@ import {
 import { getJavtifulDetail } from "../services/javtifulService";
 import FavoriteButton from "../components/FavoriteButton";
 import { downloadMedia, getSafeFilename } from "../utils/downloadHelper";
+import { recordWatchHistory } from "../hooks/useWatchHistory";
 
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 2];
 
@@ -42,7 +43,19 @@ export default function JavtifulDetailPage() {
       setSelectedStreamIdx(0);
       try {
         const res = await getJavtifulDetail(decodeURIComponent(slug));
-        if (mounted) setData(res);
+        if (mounted) {
+          setData(res);
+          if (res?.title) {
+            recordWatchHistory({
+              id: `javtiful-${slug}`,
+              link: `/javtiful/${encodeURIComponent(decodeURIComponent(slug))}`,
+              title: res.title,
+              cover_url: res.cover_url || res.thumbnail,
+              type: "JAV",
+              source: "Javtiful",
+            });
+          }
+        }
       } catch (err) {
         if (mounted) setError(err.response?.data?.error || err.message || "Gagal memuat video.");
       } finally {

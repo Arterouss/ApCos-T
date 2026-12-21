@@ -18,6 +18,7 @@ import { getIwaraDetail } from "../services/iwaraService";
 import FavoriteButton from "../components/FavoriteButton";
 import MediaCard from "../components/ui/MediaCard";
 import { usePersistentState } from "../hooks/usePersistentState";
+import { recordWatchHistory } from "../hooks/useWatchHistory";
 
 const getYoutubeEmbedUrl = (embedUrl) => {
   if (!embedUrl) return null;
@@ -45,7 +46,17 @@ export default function IwaraDetailPage() {
       setSelectedStreamIdx(0);
       try {
         const detail = await getIwaraDetail(id);
-        if (active) setData(detail);
+        if (active) {
+          setData(detail);
+          recordWatchHistory({
+            id: `iwara-${detail.id}`,
+            link: `/iwara/${encodeURIComponent(detail.id)}`,
+            title: detail.title,
+            cover_url: detail.thumbnail,
+            type: "3D Video",
+            source: "Iwara",
+          });
+        }
       } catch (err) {
         if (active) {
           setError(err.response?.data?.error || err.message || "Gagal memuat video Iwara.");

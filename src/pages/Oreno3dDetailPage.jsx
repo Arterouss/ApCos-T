@@ -18,6 +18,7 @@ import { getOreno3dDetail, getOreno3dStream } from "../services/oreno3dService";
 import FavoriteButton from "../components/FavoriteButton";
 import MediaCard from "../components/ui/MediaCard";
 import { usePersistentState } from "../hooks/usePersistentState";
+import { recordWatchHistory } from "../hooks/useWatchHistory";
 
 export default function Oreno3dDetailPage() {
   const { id } = useParams();
@@ -47,6 +48,14 @@ export default function Oreno3dDetailPage() {
         const detail = await getOreno3dDetail(id);
         if (!active) return;
         setData(detail);
+        recordWatchHistory({
+          id: `oreno3d-${detail.id}`,
+          link: `/oreno3d/${encodeURIComponent(detail.id)}`,
+          title: detail.title,
+          cover_url: detail.thumbnail,
+          type: "3D Video",
+          source: "Oreno3D",
+        });
 
         if (detail?.iwaraVideoId) {
           setStreamLoading(true);

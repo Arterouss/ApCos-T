@@ -18,6 +18,7 @@ import {
   Sparkles,
   MonitorPlay,
   Cloud,
+  Activity,
 } from "lucide-react";
 
 export const NAV_CATEGORIES = [
@@ -47,6 +48,13 @@ export const NAV_CATEGORIES = [
         desc: "Arsip foto Telegram",
         private: true,
         accent: "from-indigo-500 to-blue-600",
+      },
+      {
+        name: "Status Server",
+        path: "/status",
+        icon: Activity,
+        desc: "Cek koneksi sumber & cache",
+        accent: "from-emerald-500 to-teal-600",
       },
     ],
   },

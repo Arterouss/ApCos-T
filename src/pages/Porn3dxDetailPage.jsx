@@ -6,6 +6,7 @@ import { ArrowLeft, Film, Image, Tag, ExternalLink, Loader2, Play, Share2, X, He
 import { getPorn3dxDetail } from "../services/porn3dxService";
 import { useFavorites } from "../hooks/useFavorites";
 import { filterBlockedTags } from "../utils/contentFilter";
+import { recordWatchHistory } from "../hooks/useWatchHistory";
 
 export default function Porn3dxDetailPage() {
   const { slug } = useParams();
@@ -25,6 +26,16 @@ export default function Porn3dxDetailPage() {
         const decodedSlug = decodeURIComponent(slug);
         const res = await getPorn3dxDetail(decodedSlug);
         setData(res);
+        if (res?.title) {
+          recordWatchHistory({
+            id: `porn3dx-${decodedSlug}`,
+            link: `/porn3dx/${encodeURIComponent(decodedSlug)}`,
+            title: res.title,
+            cover_url: res.cover_url || res.thumbnail,
+            type: "3D Video",
+            source: "Porn3dx",
+          });
+        }
       } catch (e) {
         setError(e.response?.data?.error || e.message || "Gagal memuat detail.");
       } finally {

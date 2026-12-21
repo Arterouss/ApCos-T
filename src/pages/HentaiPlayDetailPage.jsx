@@ -16,6 +16,7 @@ import {
 import { getHentaiPlayVideo } from "../services/hentaiPlayService";
 import { useFavorites } from "../hooks/useFavorites";
 import { filterBlockedTags } from "../utils/contentFilter";
+import { recordWatchHistory } from "../hooks/useWatchHistory";
 
 export default function HentaiPlayDetailPage() {
   const { slug } = useParams();
@@ -35,6 +36,16 @@ export default function HentaiPlayDetailPage() {
         const decodedSlug = decodeURIComponent(slug);
         const res = await getHentaiPlayVideo(decodedSlug);
         setData(res);
+        if (res?.title) {
+          recordWatchHistory({
+            id: `hp-${decodedSlug}`,
+            link: `/hentaiplay/video/${encodeURIComponent(decodedSlug)}`,
+            title: res.title,
+            cover_url: res.cover_url || res.thumbnail,
+            type: "Anime",
+            source: "HentaiPlay",
+          });
+        }
       } catch (e) {
         setError("Gagal memuat video. " + (e.message || ""));
       } finally {

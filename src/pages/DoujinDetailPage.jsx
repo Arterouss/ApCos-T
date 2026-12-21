@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { filterBlockedTags } from "../utils/contentFilter";
 import FavoriteButton from "../components/FavoriteButton";
+import { recordWatchHistory } from "../hooks/useWatchHistory";
 
 export default function DoujinDetailPage() {
   const params = useParams();
@@ -33,6 +34,16 @@ export default function DoujinDetailPage() {
       try {
         const result = await getDoujinDetail(slug);
         setData(result);
+        if (result?.title) {
+          recordWatchHistory({
+            id: `doujin-${slug}`,
+            link: `/doujin/${encodeURIComponent(slug)}`,
+            title: result.title,
+            cover_url: result.cover_url || result.thumbnail,
+            type: "Doujin",
+            source: "Doujin Desu",
+          });
+        }
       } catch (err) {
         console.error("Failed to load Doujin detail", err);
         setError("Gagal memuat detail komik. Pastikan Cloudflare tidak memblokir koneksi.");

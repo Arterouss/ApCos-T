@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { getCavPornDetail } from "../services/cavpornService";
 import Hls from "hls.js";
 import { useFavorites } from "../hooks/useFavorites";
+import { recordWatchHistory } from "../hooks/useWatchHistory";
 import {
   ArrowLeft,
   Download,
@@ -36,6 +37,16 @@ export default function CavPornDetailPage() {
       try {
         const detail = await getCavPornDetail(id, slug);
         setData(detail);
+        if (detail?.title) {
+          recordWatchHistory({
+            id: `cavporn-${id}`,
+            link: `/cavporn/${id}/${slug || "video"}`,
+            title: detail.title,
+            cover_url: detail.thumb || detail.thumbnail,
+            type: "Video",
+            source: "CavPorn",
+          });
+        }
       } catch (err) {
         console.error(err);
         setError(err.message);

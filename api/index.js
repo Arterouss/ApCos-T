@@ -3971,6 +3971,126 @@ app.get("/api/terabox/media", async (req, res) => {
   }
 });
 
+// ==========================================
+// SOURCE HEALTH CHECK & CACHE MANAGEMENT
+// ==========================================
+const HEALTH_SOURCES = [
+  { id: "hentaiplay", name: "HentaiPlay", category: "Video", url: "https://hentaiplay.net/" },
+  { id: "oreno3d", name: "Oreno3D", category: "3D MMD", url: "https://oreno3d.com/" },
+  { id: "iwara", name: "Iwara API", category: "3D MMD", url: "https://api.iwara.tv/videos?limit=1" },
+  { id: "javtiful", name: "Javtiful", category: "Video", url: "https://javtiful.com/" },
+  { id: "javguru", name: "Jav.Guru", category: "Video", url: "https://jav.guru/" },
+  { id: "porn3dx", name: "Porn3dx", category: "3D Render", url: "https://porn3dx.com/" },
+  { id: "doujin", name: "Doujin Desu", category: "Manga", url: "https://doujindesu.tv/" },
+  { id: "nhentai", name: "Nhentai", category: "Manga", url: "https://nhentai.net/" },
+  { id: "realbooru", name: "Realbooru", category: "Foto", url: "https://realbooru.com/" },
+  { id: "terabox", name: "TeraBox", category: "Cloud Player", url: "https://www.1024terabox.com/" },
+];
+
+app.get("/api/health/sources", async (req, res) => {
+  try {
+    const { fetchWithDoH } = await import("./_lib/dohAgent.js");
+    const checkOne = async (src) => {
+      const start = Date.now();
+      try {
+        const upstream = await fetchWithDoH(src.url, {
+          method: "GET",
+          headers: {
+            "User-Agent":
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+            Accept: "text/html,application/json,*/*;q=0.8",
+          },
+          timeout: 6000,
+        });
+        const latencyMs = Date.now() - start;
+        const statusCode = upstream.status;
+        const cfMitigated = upstream.headers?.get?.("cf-mitigated") || "";
+        const isChallenge =
+          statusCode === 403 || statusCode === 503 || cfMitigated.toLowerCase().includes("challenge");
+
+        if (upstream.ok) {
+          return { ...src, status: "ok", statusCode, latencyMs, note: "Normal" };
+        }
+        if (isChallenge) {
+          return {
+            ...src,
+            status: "blocked",
+            statusCode,
+            latencyMs,
+            note: "Proteksi Cloudflare / perlu proxy fallback",
+          };
+        }
+        return {
+          ...src,
+          status: "error",
+          statusCode,
+          latencyMs,
+          note: `HTTP ${statusCode}`,
+        };
+      } catch (err) {
+        return {
+          ...src,
+          status: "error",
+          statusCode: 0,
+          latencyMs: Date.now() - start,
+          note: err.message?.slice(0, 80) || "Timeout / gagal terhubung",
+        };
+      }
+    };
+
+    const settled = await Promise.allSettled(HEALTH_SOURCES.map(checkOne));
+    const sources = settled.map((s, idx) =>
+      s.status === "fulfilled"
+        ? s.value
+        : { ...HEALTH_SOURCES[idx], status: "error", statusCode: 0, latencyMs: 0, note: "Probe error" }
+    );
+
+    const summary = {
+      total: sources.length,
+      ok: sources.filter((s) => s.status === "ok").length,
+      blocked: sources.filter((s) => s.status === "blocked").length,
+      error: sources.filter((s) => s.status === "error").length,
+    };
+
+    res.json({
+      checkedAt: new Date().toISOString(),
+      cacheStats: {
+        iwaraList: IWARA_LIST_CACHE.size,
+        iwaraDetail: IWARA_DETAIL_CACHE.size,
+      },
+      summary,
+      sources,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message || "Gagal memeriksa status sumber." });
+  }
+});
+
+app.post("/api/health/clear-cache", async (req, res) => {
+  try {
+    const iwaraList = IWARA_LIST_CACHE.size;
+    const iwaraDetail = IWARA_DETAIL_CACHE.size;
+    IWARA_LIST_CACHE.clear();
+    IWARA_DETAIL_CACHE.clear();
+
+    let oreno3d = 0;
+    try {
+      const { clearOreno3dCache } = await import("./_lib/scraperOreno3d.js");
+      oreno3d = clearOreno3dCache();
+    } catch {
+      // ignore optional module error
+    }
+
+    res.json({
+      success: true,
+      cleared: { iwaraList, iwaraDetail, oreno3d },
+      totalCleared: iwaraList + iwaraDetail + oreno3d,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message || "Gagal membersihkan cache." });
+  }
+});
+
 app.use(express.static(distPath));
 
 app.get(/.*/, (req, res) => {

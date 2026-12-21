@@ -24,6 +24,8 @@ import {
   Images,
   LayoutGrid,
   Sparkles,
+  History,
+  Trash2,
 } from "lucide-react";
 import axios from "axios";
 import FavoriteButton from "../components/FavoriteButton";
@@ -31,6 +33,7 @@ import MediaCard from "../components/ui/MediaCard";
 import { MediaSkeletonGrid } from "../components/ui/CatalogKit";
 import { useVault } from "../context/VaultContext";
 import { useFavorites } from "../hooks/useFavorites";
+import { useWatchHistory } from "../hooks/useWatchHistory";
 
 // Services
 import { getHentaiPlayList } from "../services/hentaiPlayService";
@@ -276,6 +279,7 @@ export default function Home() {
   const navigate = useNavigate();
   const { isUnlocked } = useVault();
   const { favorites } = useFavorites();
+  const { history, removeHistory, clearHistory } = useWatchHistory();
 
   const [activeTab, setActiveTab] = useState("all");
   const [hentaiPlayVideos, setHentaiPlayVideos] = useState([]);
@@ -522,6 +526,69 @@ export default function Home() {
         </section>
 
         {/* ── 3. VIDEO CATALOG PREVIEW (Landscape 16:9 Cards) ─────────── */}
+        {history.length > 0 && activeTab === "all" && (
+          <section>
+            <div className="flex items-end justify-between gap-3 mb-4 sm:mb-5">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-10 h-10 rounded-2xl bg-accent/12 border border-accent/20 text-accent-soft flex items-center justify-center shrink-0">
+                  <History size={18} />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="section-title text-lg sm:text-xl truncate">
+                    Lanjutkan Menonton &amp; Membaca
+                  </h2>
+                  <p className="text-xs text-gray-500 truncate mt-0.5">
+                    Riwayat terakhir yang kamu buka lintas menu
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={clearHistory}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-50 hover:bg-rose-500/15 border border-white/[0.07] hover:border-rose-500/30 text-xs font-semibold text-gray-400 hover:text-rose-300 transition-all shrink-0 cursor-pointer"
+              >
+                <Trash2 size={13} />
+                <span>Hapus</span>
+              </button>
+            </div>
+
+            <div className="flex gap-3 overflow-x-auto scrollbar-none pb-2">
+              {history.slice(0, 12).map((item) => (
+                <div
+                  key={item.id}
+                  className="relative group w-[220px] sm:w-[240px] shrink-0"
+                >
+                  <MediaCard
+                    variant="video"
+                    to={item.link}
+                    image={item.cover_url}
+                    title={item.title}
+                    badge={item.type || "Riwayat"}
+                    metaLeft={item.source || "ApiCos"}
+                    metaRight={new Date(item.visitedAt).toLocaleDateString("id-ID", {
+                      day: "numeric",
+                      month: "short",
+                    })}
+                  />
+                  <button
+                    type="button"
+                    aria-label={`Hapus ${item.title} dari riwayat`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      removeHistory(item.id);
+                    }}
+                    className="absolute top-2 right-2 z-20 p-1.5 rounded-lg bg-black/70 hover:bg-rose-600 text-white opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-all cursor-pointer"
+                  >
+                    <Trash2 size={12} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
         {showVideo && (
           <section>
             <SectionHeading
