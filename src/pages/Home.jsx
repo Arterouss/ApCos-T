@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -8,7 +8,6 @@ import {
   ChevronLeft,
   Book,
   BookOpen,
-  Camera,
   Flame,
   Clock,
   Box,
@@ -27,7 +26,6 @@ import {
   History,
   Trash2,
 } from "lucide-react";
-import axios from "axios";
 import FavoriteButton from "../components/FavoriteButton";
 import MediaCard from "../components/ui/MediaCard";
 import { MediaSkeletonGrid } from "../components/ui/CatalogKit";
@@ -60,7 +58,6 @@ const HOME_TABS = [
   { id: "all", label: "Semua Konten", icon: LayoutGrid },
   { id: "video", label: "Video (Landscape)", icon: Film },
   { id: "manga", label: "Manga (Portrait)", icon: BookOpen },
-  { id: "photo", label: "Foto Pribadi", icon: Camera },
 ];
 
 const SectionHeading = ({ icon: Icon, title, subtitle, to, linkLabel = "Lihat semua" }) => (
@@ -197,7 +194,7 @@ const HeroSpotlight = ({ items, loading, onPlay }) => {
             </h1>
             <p className="mt-2 text-xs sm:text-sm text-gray-300 max-w-lg line-clamp-2 leading-relaxed">
               {current?.description ||
-                "Video HD landscape, pustaka manga portrait, dan koleksi foto pribadi dalam satu dashboard responsif."}
+                "Video HD landscape dan pustaka manga portrait dalam satu dashboard responsif."}
             </p>
           </motion.div>
         </AnimatePresence>
@@ -286,7 +283,6 @@ export default function Home() {
   const [oreno3dVideos, setOreno3dVideos] = useState([]);
   const [porn3dxItems, setPorn3dxItems] = useState([]);
   const [doujinList, setDoujinList] = useState([]);
-  const [telegramPhotos, setTelegramPhotos] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -295,12 +291,11 @@ export default function Home() {
     async function loadShowcaseData() {
       setLoading(true);
       try {
-        const [hpRes, orenoRes, p3dxRes, doujinRes, teleRes] = await Promise.allSettled([
+        const [hpRes, orenoRes, p3dxRes, doujinRes] = await Promise.allSettled([
           getHentaiPlayList(1),
           getOreno3dList({ page: 1, sort: "hot" }),
           getPorn3dxList(1),
           getDoujinList(1),
-          isUnlocked ? axios.get("/api/personal/photos") : Promise.resolve(null),
         ]);
 
         if (!isMounted) return;
@@ -323,12 +318,6 @@ export default function Home() {
             doujinRes.value?.data || (Array.isArray(doujinRes.value) ? doujinRes.value : []);
           setDoujinList(filterBlockedItems(rawDList));
         }
-
-        if (teleRes.status === "fulfilled" && teleRes.value?.data?.success) {
-          setTelegramPhotos(teleRes.value.data.data.slice(0, 12));
-        } else if (!isUnlocked) {
-          setTelegramPhotos([]);
-        }
       } catch (err) {
         console.error("Gagal memuat data beranda:", err);
       } finally {
@@ -340,7 +329,7 @@ export default function Home() {
     return () => {
       isMounted = false;
     };
-  }, [isUnlocked]);
+  }, []);
 
   const playItem = (item) => {
     if (item?.slug) navigate(`/hentaiplay/video/${encodeURIComponent(item.slug)}`);
@@ -364,22 +353,8 @@ export default function Home() {
     }
   };
 
-  // Feed Foto Pribadi: hanya tampilkan foto dari Vault jika sudah terbuka
-  const personalPhotoFeed = useMemo(() => {
-    if (!isUnlocked || telegramPhotos.length === 0) return [];
-    return telegramPhotos.slice(0, 12).map((p) => ({
-      key: `tele-${p.id}`,
-      to: "/personal-photo",
-      image: p.proxyUrl || p.url,
-      title: p.caption || "Foto Vault Telegram",
-      badge: "Vault Pribadi",
-      metaLeft: "Foto Pribadi",
-    }));
-  }, [isUnlocked, telegramPhotos]);
-
   const showVideo = activeTab === "all" || activeTab === "video";
   const showManga = activeTab === "all" || activeTab === "manga";
-  const showPhoto = activeTab === "all" || activeTab === "photo";
 
   const visiblePortals =
     activeTab === "all" ? PORTAL_TILES : PORTAL_TILES.filter((p) => p.group === activeTab);
@@ -751,53 +726,6 @@ export default function Home() {
                 desc="Baca koleksi manga & manhwa lengkap di Doujin Desu atau Nhentai."
                 to="/doujin"
                 cta="Buka Doujin Desu"
-              />
-            )}
-          </section>
-        )}
-
-        {/* ── 6. PERSONAL PHOTO VAULT (Responsive Masonry Grid) ─────────── */}
-        {showPhoto && (
-          <section>
-            <SectionHeading
-              icon={Camera}
-              title="Foto Pribadi"
-              subtitle="Koleksi foto pribadi dari Vault kamu"
-              to="/personal-photo"
-              linkLabel="Buka Foto Pribadi"
-            />
-            {loading ? (
-              <MediaSkeletonGrid variant="masonry" count={8} />
-            ) : !isUnlocked ? (
-              <EmptySection
-                icon={Lock}
-                title="Vault Foto Pribadi Terkunci"
-                desc="Buka kunci Vault untuk melihat koleksi foto pribadi kamu langsung di beranda."
-                to="/personal-photo"
-                cta="Buka Foto Pribadi"
-              />
-            ) : personalPhotoFeed.length > 0 ? (
-              <div className="masonry-grid">
-                {personalPhotoFeed.map((item) => (
-                  <MediaCard
-                    key={item.key}
-                    variant="photo"
-                    masonry={true}
-                    to={item.to}
-                    image={item.image}
-                    title={item.title}
-                    badge={item.badge}
-                    metaLeft={item.metaLeft}
-                  />
-                ))}
-              </div>
-            ) : (
-              <EmptySection
-                icon={Camera}
-                title="Belum Ada Foto Pribadi"
-                desc="Kirim foto ke Vault Telegram untuk menampilkannya langsung di beranda."
-                to="/personal-photo"
-                cta="Kelola Foto Pribadi"
               />
             )}
           </section>
