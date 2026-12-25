@@ -1,10 +1,9 @@
 import * as cheerio from "cheerio";
 import { fetchWithDoH } from "./dohAgent.js";
 import { filterBlockedItems, filterBlockedTags } from "./contentFilter.js";
+import { buildZenRowsUrl } from "./env.js";
 
 const BASE_URL = "https://oreno3d.com";
-const ZENROWS_API_KEY =
-  process.env.ZENROWS_API_KEY || "fd59cc48a92c0890bdf3aad5a12a0008d042f551";
 
 const LIST_CACHE = new Map();
 const CACHE_TTL_MS = 5 * 60 * 1000;
@@ -46,7 +45,7 @@ async function fetchHtml(targetUrl) {
 
   // 2. ZenRows standard proxy (reliable on Vercel/datacenter IPs)
   try {
-    const zenUrl = `https://api.zenrows.com/v1/?apikey=${ZENROWS_API_KEY}&url=${encodeURIComponent(targetUrl)}`;
+    const zenUrl = buildZenRowsUrl(targetUrl);
     const res = await fetch(zenUrl, { signal: AbortSignal.timeout(15000) });
     if (res.ok) {
       const html = await res.text();
@@ -61,7 +60,7 @@ async function fetchHtml(targetUrl) {
   }
 
   // 3. ZenRows JS render fallback (handles strict Cloudflare JS challenge)
-  const zenJsUrl = `https://api.zenrows.com/v1/?apikey=${ZENROWS_API_KEY}&js_render=true&url=${encodeURIComponent(targetUrl)}`;
+  const zenJsUrl = buildZenRowsUrl(targetUrl, { js_render: "true" });
   const jsRes = await fetch(zenJsUrl, { signal: AbortSignal.timeout(25000) });
   if (!jsRes.ok) {
     throw new Error(`Oreno3D Proxy HTTP ${jsRes.status}`);

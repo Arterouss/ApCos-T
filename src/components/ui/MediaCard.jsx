@@ -1,7 +1,19 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { Play, Film, BookOpen, Image as ImageIcon, Clock, Eye, Star } from "lucide-react";
+import {
+  Play,
+  Film,
+  BookOpen,
+  Image as ImageIcon,
+  Clock,
+  Eye,
+  Star,
+  Link2,
+  Check,
+  BookmarkPlus,
+} from "lucide-react";
 import FavoriteButton from "../FavoriteButton";
+import { useFavorites } from "../../hooks/useFavorites";
 
 /**
  * Modern Rounded Card Component untuk seluruh halaman (Home & semua katalog):
@@ -36,6 +48,30 @@ export default function MediaCard({
   const [loaded, setLoaded] = useState(false);
   const [errored, setErrored] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [savedLater, setSavedLater] = useState(false);
+  const { addFavorite, setFavoriteFolder } = useFavorites();
+
+  const handleCopyLink = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!to) return;
+    const url = to.startsWith("http") ? to : `${window.location.origin}${to}`;
+    navigator.clipboard?.writeText(url).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
+  };
+
+  const handleWatchLater = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!favItem) return;
+    const id = favItem.id || favItem.link;
+    addFavorite({ ...favItem, folder: "Tonton Nanti" });
+    setFavoriteFolder(id, "Tonton Nanti");
+    setSavedLater(true);
+    setTimeout(() => setSavedLater(false), 1800);
+  };
 
   const isManga = variant === "manga";
   const isPhoto = variant === "photo";
@@ -83,17 +119,37 @@ export default function MediaCard({
         masonry ? "masonry-item" : "h-full"
       } ${onClick || to ? "cursor-pointer" : ""} ${className}`}
     >
-      {/* Top-Right Favorite or Custom Action */}
+      {/* Top-Right Favorite or Custom Action + Hover Quick Actions */}
       {topRightSlot ? (
         <div className="absolute top-2.5 right-2.5 z-20" onClick={(e) => e.stopPropagation()}>
           {topRightSlot}
         </div>
       ) : favItem ? (
-        <FavoriteButton
-          item={favItem}
-          variant="card"
-          className="absolute top-2.5 right-2.5 z-20"
-        />
+        <div className="absolute top-2.5 right-2.5 z-20 flex flex-col items-end gap-1.5">
+          <FavoriteButton item={favItem} variant="card" />
+          <div className="flex flex-col gap-1 opacity-0 md:group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-200">
+            <button
+              type="button"
+              onClick={handleWatchLater}
+              aria-label="Simpan ke Tonton Nanti"
+              title={savedLater ? "Tersimpan di Tonton Nanti" : "Simpan ke Tonton Nanti"}
+              className="w-8 h-8 rounded-full bg-[rgb(0_0_0/0.68)] hover:bg-accent backdrop-blur-md border border-white/15 text-[#fff] flex items-center justify-center transition-colors cursor-pointer"
+            >
+              {savedLater ? <Check size={13} /> : <BookmarkPlus size={13} />}
+            </button>
+            {to && (
+              <button
+                type="button"
+                onClick={handleCopyLink}
+                aria-label="Salin link"
+                title={copied ? "Link tersalin" : "Salin link"}
+                className="w-8 h-8 rounded-full bg-[rgb(0_0_0/0.68)] hover:bg-white/25 backdrop-blur-md border border-white/15 text-[#fff] flex items-center justify-center transition-colors cursor-pointer"
+              >
+                {copied ? <Check size={13} /> : <Link2 size={13} />}
+              </button>
+            )}
+          </div>
+        </div>
       ) : null}
 
       <MediaWrapper {...wrapperProps} className="flex flex-col flex-1 outline-none">

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import {
   ArrowLeft,
@@ -19,6 +19,7 @@ import FavoriteButton from "../components/FavoriteButton";
 import MediaCard from "../components/ui/MediaCard";
 import { usePersistentState } from "../hooks/usePersistentState";
 import { recordWatchHistory } from "../hooks/useWatchHistory";
+import PlayerControlsBar, { useVideoShortcuts } from "../components/ui/PlayerControlsBar";
 
 export default function Oreno3dDetailPage() {
   const { id } = useParams();
@@ -35,6 +36,8 @@ export default function Oreno3dDetailPage() {
   const [selectedStreamIdx, setSelectedStreamIdx] = useState(0);
   const [streamLoading, setStreamLoading] = useState(false);
   const [streamChecked, setStreamChecked] = useState(false);
+  const videoRef = useRef(null);
+  useVideoShortcuts(videoRef, streams.length > 0);
 
   useEffect(() => {
     let active = true;
@@ -153,6 +156,7 @@ export default function Oreno3dDetailPage() {
           <div className="relative aspect-video bg-black">
             {proxiedStreamUrl ? (
               <video
+                ref={videoRef}
                 key={proxiedStreamUrl}
                 src={proxiedStreamUrl}
                 poster={data.thumbnail || undefined}
@@ -221,6 +225,7 @@ export default function Oreno3dDetailPage() {
             <div className="flex flex-wrap items-center gap-2">
               {streams.length > 0 ? (
                 <>
+                  <PlayerControlsBar videoRef={videoRef} />
                   <span className="text-gray-400 font-medium">Kualitas:</span>
                   {streams.map((s, idx) => (
                     <button

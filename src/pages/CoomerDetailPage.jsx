@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { getCoomerCreatorPosts, getCoomerCreatorProfile } from "../services/coomerService";
 import FavoriteButton from "../components/FavoriteButton";
+import { recordWatchHistory } from "../hooks/useWatchHistory";
 
 export default function CoomerDetailPage() {
   const { service, id } = useParams();
@@ -160,6 +161,14 @@ export default function CoomerDetailPage() {
     try {
       const data = await getCoomerCreatorProfile(service, id);
       setProfile(data);
+      recordWatchHistory({
+        id: `coomer-${service}-${id}`,
+        link: `/coomer/${service}/${id}`,
+        title: data?.name || `${id} (${service})`,
+        cover_url: data?.icon || null,
+        type: "Creator",
+        source: "Coomer",
+      });
     } catch (e) {
       console.warn("Failed to fetch creator profile:", e.message);
     }

@@ -1,11 +1,10 @@
 import * as cheerio from "cheerio";
 import fetch from "node-fetch";
-
-const ZENROWS_API_KEY = "fd59cc48a92c0890bdf3aad5a12a0008d042f551";
+import { buildZenRowsUrl } from "./env.js";
 
 // Helper for ZenRows
 const fetchScraperAPI = async (targetUrl, useRender = true) => {
-  const url = `https://api.zenrows.com/v1/?apikey=${ZENROWS_API_KEY}&url=${encodeURIComponent(targetUrl)}${useRender ? '&js_render=true' : ''}`;
+  const url = buildZenRowsUrl(targetUrl, useRender ? { js_render: "true" } : {});
   console.log(`[ZenRows Fallback] Fetching ${targetUrl}`);
   
   const response = await fetch(url);

@@ -25,6 +25,8 @@ import {
   Sparkles,
   History,
   Trash2,
+  MonitorPlay,
+  Cloud,
 } from "lucide-react";
 import FavoriteButton from "../components/FavoriteButton";
 import MediaCard from "../components/ui/MediaCard";
@@ -48,6 +50,8 @@ const PORTAL_TILES = [
   { name: "Jav.Guru", sub: "Streaming Multi-Server", path: "/hanimetv", icon: Tv, tint: "from-cyan-500 to-sky-600", group: "video" },
   { name: "HentaiPlay", sub: "Anime Sub Indo", path: "/hentaiplay", icon: CirclePlay, tint: "from-fuchsia-500 to-purple-600", group: "video" },
   { name: "Oreno3D", sub: "3D MMD & Iwara", path: "/oreno3d", icon: Sparkles, tint: "from-teal-500 to-violet-600", group: "video" },
+  { name: "Iwara", sub: "Feed 3D MMD", path: "/iwara", icon: MonitorPlay, tint: "from-sky-500 to-indigo-600", group: "video" },
+  { name: "TeraBox Watch", sub: "Putar Link Share", path: "/terabox", icon: Cloud, tint: "from-blue-500 to-cyan-500", group: "video" },
   { name: "Doujin Desu", sub: "Manga & Manhwa ID", path: "/doujin", icon: Book, tint: "from-amber-500 to-rose-500", group: "manga" },
   { name: "Nhentai", sub: "Doujinshi Lengkap", path: "/nhentai", icon: BookOpen, tint: "from-purple-500 to-violet-600", group: "manga" },
   { name: "Cosplay Tele", sub: "Photo Pack HD", path: "/cosplay", icon: Shirt, tint: "from-indigo-500 to-violet-600", group: "photo" },
@@ -474,7 +478,7 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 sm:gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3">
             {visiblePortals.map((portal) => {
               const Icon = portal.icon;
               return (

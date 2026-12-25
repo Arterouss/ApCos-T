@@ -35,6 +35,7 @@ import {
   removeTeraBoxHistory,
 } from "../services/teraboxService";
 import { recordWatchHistory } from "../hooks/useWatchHistory";
+import PlayerControlsBar, { useVideoShortcuts } from "../components/ui/PlayerControlsBar";
 
 export default function TeraBoxPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -65,6 +66,8 @@ export default function TeraBoxPage() {
   const videoRef = useRef(null);
   const hlsRef = useRef(null);
   const autoLoadedRef = useRef(false);
+
+  useVideoShortcuts(videoRef, Boolean(activeFile));
 
   const playFile = useCallback(
     async (file, metaSnapshot) => {
@@ -532,24 +535,7 @@ export default function TeraBoxPage() {
 
               <div className="flex flex-wrap items-center gap-2">
                 {currentStream?.url && !videoError && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => seekBy(-10)}
-                      className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-gray-200 font-semibold inline-flex items-center gap-1 cursor-pointer"
-                      title="Mundur 10 detik"
-                    >
-                      <RotateCcw size={12} /> 10s
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => seekBy(10)}
-                      className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-gray-200 font-semibold inline-flex items-center gap-1 cursor-pointer"
-                      title="Maju 10 detik"
-                    >
-                      10s <RotateCw size={12} />
-                    </button>
-                  </>
+                  <PlayerControlsBar videoRef={videoRef} />
                 )}
 
                 {streams.map((s, idx) => (

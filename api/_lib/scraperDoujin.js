@@ -1,6 +1,7 @@
 import axios from "axios";
 import dns from "dns";
 import { filterBlockedItems, filterBlockedTags } from "./contentFilter.js";
+import { buildZenRowsUrl } from "./env.js";
 
 // Ensure IPv4 first on Node environments to avoid Windows IPv6 resolution stall
 try {
@@ -9,7 +10,6 @@ try {
 
 const BASE_URL = "https://doujin.desu.xxx";
 const API_SECRET = "dfdf72051dbfdc7d76889ebd31324e74";
-const ZENROWS_API_KEY = "fd59cc48a92c0890bdf3aad5a12a0008d042f551";
 
 // Encryption secret salt used by DoujinDesu SPA (reverse-engineered)
 const SECRET_SALT = "doujindesu-scrapers-cannot-read-this-super-secret-salt-2026-v2";
@@ -97,7 +97,7 @@ async function fetchDoujinAPI(endpoint, params = {}) {
   try {
     const queryStr = new URLSearchParams(params).toString();
     const targetWithQuery = queryStr ? `${fullUrl}?${queryStr}` : fullUrl;
-    const proxyUrl = `https://api.zenrows.com/v1/?apikey=${ZENROWS_API_KEY}&url=${encodeURIComponent(targetWithQuery)}&premium_proxy=true`;
+    const proxyUrl = buildZenRowsUrl(targetWithQuery, { premium_proxy: "true" });
     
     const res = await axios.get(proxyUrl, {
       headers: {

@@ -4,6 +4,7 @@ import { getCavPornDetail } from "../services/cavpornService";
 import Hls from "hls.js";
 import { useFavorites } from "../hooks/useFavorites";
 import { recordWatchHistory } from "../hooks/useWatchHistory";
+import PlayerControlsBar, { useVideoShortcuts } from "../components/ui/PlayerControlsBar";
 import {
   ArrowLeft,
   Download,
@@ -29,6 +30,7 @@ export default function CavPornDetailPage() {
   const videoRef = useRef(null);
   const hlsRef = useRef(null);
   const { isFavorite, toggleFavorite } = useFavorites();
+  useVideoShortcuts(videoRef, Boolean(data?.rawVideoSrc));
 
   useEffect(() => {
     const loadDetail = async () => {
@@ -283,6 +285,14 @@ export default function CavPornDetailPage() {
               </div>
             )}
           </div>
+          {data.rawVideoSrc && !videoError && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-surface-50 border border-white/[0.07] text-xs">
+              <PlayerControlsBar videoRef={videoRef} />
+              <span className="text-[11px] text-gray-500 hidden sm:inline">
+                Shortcut: Space • ←/→ • M • F
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Info Grid */}

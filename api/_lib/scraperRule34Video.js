@@ -1,13 +1,12 @@
 import fetch from "node-fetch";
 import * as cheerio from "cheerio";
 import { filterBlockedItems, filterBlockedTags } from "./contentFilter.js";
+import { buildZenRowsUrl } from "./env.js";
 
 const BASE_URL = "https://rule34video.com";
 
-const ZENROWS_API_KEY = "fd59cc48a92c0890bdf3aad5a12a0008d042f551";
-
 const fetchZenRows = async (targetUrl, useRender = true) => {
-  const url = `https://api.zenrows.com/v1/?apikey=${ZENROWS_API_KEY}&url=${encodeURIComponent(targetUrl)}${useRender ? '&js_render=true' : ''}`;
+  const url = buildZenRowsUrl(targetUrl, useRender ? { js_render: "true" } : {});
   console.log(`[ZenRows Rule34] Fetching ${targetUrl}`);
   
   const response = await fetch(url);

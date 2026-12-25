@@ -1,11 +1,11 @@
 import * as cheerio from "cheerio";
 import axios from "axios";
+import { buildZenRowsUrl } from "./env.js";
 
 const BASE_URL = "https://fapello.com";
-const ZENROWS_API_KEY = "fd59cc48a92c0890bdf3aad5a12a0008d042f551";
 
 const fetchZenRows = async (targetUrl) => {
-  const url = `https://api.zenrows.com/v1/?apikey=${ZENROWS_API_KEY}&url=${encodeURIComponent(targetUrl)}&js_render=true`;
+  const url = buildZenRowsUrl(targetUrl, { js_render: "true" });
   console.log(`[Fapello ZenRows] Fetching ${targetUrl}`);
   try {
     const r = await axios.get(url, { timeout: 90000 });

@@ -4,10 +4,10 @@ import https from 'https';
 import dns from 'dns';
 import net from 'net';
 import { filterBlockedItems } from './contentFilter.js';
+import { buildZenRowsUrl } from './env.js';
 
 const router = express.Router();
 const NHENTAI_API_KEY = 'nhk_XfrrpwobmaHgAhlndWpsv5hNQZI_CJIUBD7EULG0Nd9QROs3';
-const ZENROWS_API_KEY = 'fd59cc48a92c0890bdf3aad5a12a0008d042f551';
 const BASE_URL = 'https://nhentai.net/api/v2';
 
 // ─── Resilient DNS-over-HTTPS (DoH) Agent to Bypass ISP DNS Hijacking ──────────
@@ -117,7 +117,7 @@ const fetchNhentai = async (endpoint) => {
 
   // 2. Fallback: ZenRows Scraper Proxy
   try {
-    const proxyUrl = `https://api.zenrows.com/v1/?apikey=${ZENROWS_API_KEY}&url=${encodeURIComponent(url)}&custom_headers=true`;
+    const proxyUrl = buildZenRowsUrl(url, { custom_headers: 'true' });
     const proxyRes = await fetch(proxyUrl, {
       headers: defaultHeaders,
       timeout: 20000
@@ -311,7 +311,7 @@ router.get('/image', async (req, res) => {
     } catch (e) {}
 
     // 3. Fallback: ZenRows Proxy
-    const proxyUrl = `https://api.zenrows.com/v1/?apikey=${ZENROWS_API_KEY}&url=${encodeURIComponent(url)}`;
+    const proxyUrl = buildZenRowsUrl(url);
     const proxyRes = await fetch(proxyUrl, { timeout: 20000 });
     if (proxyRes.ok) {
       res.set('Content-Type', proxyRes.headers.get('content-type') || 'image/webp');

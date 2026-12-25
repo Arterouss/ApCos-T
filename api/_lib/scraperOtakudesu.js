@@ -1,9 +1,9 @@
 import axios from 'axios';
 import https from 'https';
 import * as cheerio from 'cheerio';
+import { buildZenRowsUrl } from './env.js';
 
 const BASE_URL = 'https://otakudesu.blog';
-const ZENROWS_API_KEY = "fd59cc48a92c0890bdf3aad5a12a0008d042f551";
 
 const sslAgent = new https.Agent({
   rejectUnauthorized: false,
@@ -56,7 +56,7 @@ const fetchPage = async (url) => {
 
   // 2. Fallback to ZenRows proxy (with Indonesian IP to bypass Cloudflare block on Vercel & GitHub Actions)
   try {
-    const proxyUrl = `https://api.zenrows.com/v1/?apikey=${ZENROWS_API_KEY}&url=${encodeURIComponent(url)}&premium_proxy=true&proxy_country=id`;
+    const proxyUrl = buildZenRowsUrl(url, { premium_proxy: 'true', proxy_country: 'id' });
     console.log(`[Otakudesu ZenRows] Fetching via proxy (ID): ${url}`);
     const { data } = await axios.get(proxyUrl, {
       httpsAgent: sslAgent,
@@ -337,7 +337,7 @@ const postAdminAjax = async (params) => {
   }
 
   // 2. Fallback to ZenRows proxy (with Indonesian IP to bypass Cloudflare)
-  const proxyUrl = `https://api.zenrows.com/v1/?apikey=${ZENROWS_API_KEY}&url=${encodeURIComponent(`${BASE_URL}/wp-admin/admin-ajax.php`)}&premium_proxy=true&proxy_country=id`;
+  const proxyUrl = buildZenRowsUrl(`${BASE_URL}/wp-admin/admin-ajax.php`, { premium_proxy: 'true', proxy_country: 'id' });
   const res = await axios.post(proxyUrl, body, {
     headers: {
       'Content-Type': 'application/x-www-form-urlencoded',

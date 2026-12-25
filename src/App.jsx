@@ -44,6 +44,7 @@ const IwaraPage = lazy(() => import("./pages/IwaraPage"));
 const IwaraDetailPage = lazy(() => import("./pages/IwaraDetailPage"));
 const TeraBoxPage = lazy(() => import("./pages/TeraBoxPage"));
 const StatusPage = lazy(() => import("./pages/StatusPage"));
+const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const HentaiPlayPage = lazy(() => import("./pages/HentaiPlayPage"));
 const HentaiPlayDetailPage = lazy(() => import("./pages/HentaiPlayDetailPage"));
 const FavoritesPage = lazy(() => import("./pages/FavoritesPage"));
@@ -151,6 +152,7 @@ const AnimatedRoutes = ({ onOpenSidebar, onOpenSearch }) => {
             <Route path="/iwara/:id/*" element={<IwaraDetailPage />} />
             <Route path="/terabox" element={<TeraBoxPage />} />
             <Route path="/status" element={<StatusPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
             <Route path="/balbums" element={<Navigate to="/oreno3d" replace />} />
             <Route path="/balbums/*" element={<Navigate to="/oreno3d" replace />} />
 

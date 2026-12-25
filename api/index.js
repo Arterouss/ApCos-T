@@ -38,6 +38,7 @@ import {
   setupIndexes,
 } from "./_lib/animeDb.js";
 import { runSync } from "./_lib/syncOtakudesu.js";
+import { buildZenRowsUrl } from "./_lib/env.js";
 
 // Setup MongoDB indexes on startup
 setupIndexes().catch(e => console.warn('[AnimeDb] setupIndexes error:', e.message));
@@ -1322,22 +1323,16 @@ app.get("/api/proxy", async (req, res) => {
     const decodedUrl = decodeURIComponent(url);
     const decodedReferer = referer ? decodeURIComponent(referer) : null;
 
-    // Default headers
+    // Default neutral headers (do not forward visitor User-Agent or Cookie upstream)
     const headers = {
       "User-Agent":
-        req.headers["user-agent"] ||
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
     };
 
     // Add Referer if provided
     if (decodedReferer) {
       headers["Referer"] = decodedReferer;
       headers["Origin"] = new URL(decodedReferer).origin;
-    }
-
-    // Forward Cookies (Critical for authenticated streams)
-    if (req.headers.cookie) {
-      headers["Cookie"] = req.headers.cookie;
     }
 
     // Forward Range header if present (Cap chunk size to 2.5MB for Vercel payload limit)
@@ -1970,9 +1965,6 @@ const IWARA_HEADERS = {
   "Connection": "keep-alive",
 };
 
-const ZENROWS_API_KEY =
-  process.env.ZENROWS_API_KEY || "fd59cc48a92c0890bdf3aad5a12a0008d042f551";
-
 const iwaraFetch = async (url, customHeaders = {}) => {
   const hasCustom = customHeaders && Object.keys(customHeaders).length > 0;
 
@@ -1996,8 +1988,8 @@ const iwaraFetch = async (url, customHeaders = {}) => {
   // 2. Fallback via ZenRows (custom_headers for signed X-Version fileUrl, js_render for Cloudflare JSON API)
   try {
     const zenUrl = hasCustom
-      ? `https://api.zenrows.com/v1/?apikey=${ZENROWS_API_KEY}&custom_headers=true&url=${encodeURIComponent(url)}`
-      : `https://api.zenrows.com/v1/?apikey=${ZENROWS_API_KEY}&js_render=true&url=${encodeURIComponent(url)}`;
+      ? buildZenRowsUrl(url, { custom_headers: "true" })
+      : buildZenRowsUrl(url, { js_render: "true" });
 
     console.log(`[Iwara ZenRows] Fetching ${url}`);
     const r = await axios.get(zenUrl, {
@@ -2130,7 +2122,7 @@ app.get("/api/oreno3d/image", async (req, res) => {
 
     // 3. ZenRows fallback (handles Vercel datacenter Cloudflare blocks)
     if (!result) {
-      const zenUrl = `https://api.zenrows.com/v1/?apikey=${ZENROWS_API_KEY}&url=${encodeURIComponent(cleanUrl)}`;
+      const zenUrl = buildZenRowsUrl(cleanUrl);
       result = await tryLoadBuffer(zenUrl);
     }
 

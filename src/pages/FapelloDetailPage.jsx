@@ -18,6 +18,7 @@ import {
 import { getFapelloModel } from "../services/fapelloService";
 import FavoriteButton from "../components/FavoriteButton";
 import { downloadMedia, getSafeFilename } from "../utils/downloadHelper";
+import { recordWatchHistory } from "../hooks/useWatchHistory";
 
 export default function FapelloDetailPage() {
   const { slug } = useParams();
@@ -41,6 +42,16 @@ export default function FapelloDetailPage() {
         const decodedSlug = decodeURIComponent(slug);
         const res = await getFapelloModel(decodedSlug);
         setData(res);
+        if (res?.name || decodedSlug) {
+          recordWatchHistory({
+            id: `fapello-${decodedSlug}`,
+            link: `/fapello/${encodeURIComponent(decodedSlug)}`,
+            title: res?.name || decodedSlug,
+            cover_url: res?.avatar || res?.posts?.[0]?.thumbnail || null,
+            type: "Creator",
+            source: "Fapello",
+          });
+        }
       } catch (e) {
         setError(
           "Gagal memuat profil model. " + (e.response?.data?.error || e.message)

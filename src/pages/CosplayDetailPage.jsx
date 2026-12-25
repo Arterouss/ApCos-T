@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { getCosplayDetail } from "../services/cosplayService";
 import FavoriteButton from "../components/FavoriteButton";
+import { recordWatchHistory } from "../hooks/useWatchHistory";
 import {
   ArrowLeft,
   Download,
@@ -31,6 +32,16 @@ export default function CosplayDetailPage() {
       try {
         const detail = await getCosplayDetail(slug);
         setData(detail);
+        if (detail?.title) {
+          recordWatchHistory({
+            id: `cosplay-${slug}`,
+            link: `/cosplay/${slug}`,
+            title: detail.title,
+            cover_url: detail.images?.[0] || detail.thumbnail,
+            type: "Cosplay",
+            source: "Cosplay Tele",
+          });
+        }
       } catch (err) {
         console.error(err);
         setError(err.message);

@@ -4,6 +4,7 @@ import { getHanimeVideo } from "../services/hanimeTvService";
 import Hls from "hls.js";
 import { filterBlockedTags } from "../utils/contentFilter";
 import FavoriteButton from "../components/FavoriteButton";
+import { recordWatchHistory } from "../hooks/useWatchHistory";
 import {
   ArrowLeft,
   ExternalLink,
@@ -172,7 +173,18 @@ export default function HanimeTvDetailPage() {
     setError(null);
     getHanimeVideo(slug)
       .then((d) => {
-        setData(d.hentai_video || d);
+        const info = d.hentai_video || d;
+        setData(info);
+        if (info?.name || info?.title) {
+          recordWatchHistory({
+            id: `javguru-${slug}`,
+            link: `/hanimetv/${encodeURIComponent(slug)}`,
+            title: info.name || info.title,
+            cover_url: info.poster_url || info.cover_url || info.thumbnail,
+            type: "JAV",
+            source: "Jav.Guru",
+          });
+        }
         if (d.videos_manifest && d.videos_manifest.servers) {
           const allStreams = [];
           d.videos_manifest.servers.forEach(server => {

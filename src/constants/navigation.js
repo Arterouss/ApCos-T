@@ -19,6 +19,7 @@ import {
   MonitorPlay,
   Cloud,
   Activity,
+  Settings,
 } from "lucide-react";
 
 export const NAV_CATEGORIES = [
@@ -55,6 +56,13 @@ export const NAV_CATEGORIES = [
         icon: Activity,
         desc: "Cek koneksi sumber & cache",
         accent: "from-emerald-500 to-teal-600",
+      },
+      {
+        name: "Pengaturan",
+        path: "/settings",
+        icon: Settings,
+        desc: "Tema, auto-lock Vault & sync",
+        accent: "from-slate-500 to-zinc-600",
       },
     ],
   },
