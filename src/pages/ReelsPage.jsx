@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { getReelsFeed } from "../services/reelsService";
 import { getJavtifulDetail } from "../services/javtifulService";
+import { getOreno3dDetail, getOreno3dStream } from "../services/oreno3dService";
 import FavoriteButton from "../components/FavoriteButton";
 import { downloadMedia, getSafeFilename } from "../utils/downloadHelper";
 import { usePortalMode } from "../context/PortalContext";
@@ -27,6 +28,7 @@ import { usePortalMode } from "../context/PortalContext";
 const SOURCE_FILTERS = [
   { id: "all", label: "Semua" },
   { id: "javtiful", label: "JAV HD" },
+  { id: "oreno3d", label: "3D MMD" },
   { id: "rule34", label: "Rule34" },
   { id: "realbooru", label: "Realbooru" },
   { id: "coomer", label: "Coomer" },
@@ -55,6 +57,7 @@ function ReelCard({
   downloading,
   onOpenDetail,
   onUpgradeToFull,
+  onResolveOreno3d,
 }) {
   const videoRef = useRef(null);
   const lastTapRef = useRef({ time: 0, side: null });
@@ -70,6 +73,30 @@ function ReelCard({
   const [speed, setSpeed] = useState(1);
   const [seekBadge, setSeekBadge] = useState(null); // "-10s" | "+10s"
   const [upgradingFull, setUpgradingFull] = useState(false);
+  const [resolvingOreno, setResolvingOreno] = useState(false);
+  const [orenoFailed, setOrenoFailed] = useState(false);
+
+  // Lazy-resolve Oreno3D/Iwara stream when card becomes active
+  useEffect(() => {
+    if (!isActive || !item.needsStreamResolve || item.videoUrl || resolvingOreno || orenoFailed) {
+      return;
+    }
+    let cancelled = false;
+    setResolvingOreno(true);
+    onResolveOreno3d?.(item.id, item.oreno3dId)
+      .then((ok) => {
+        if (!cancelled && !ok) setOrenoFailed(true);
+      })
+      .catch(() => {
+        if (!cancelled) setOrenoFailed(true);
+      })
+      .finally(() => {
+        if (!cancelled) setResolvingOreno(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isActive, item.id, item.needsStreamResolve, item.oreno3dId, item.videoUrl, resolvingOreno, orenoFailed, onResolveOreno3d]);
 
   useEffect(() => {
     const el = videoRef.current;
@@ -211,7 +238,38 @@ function ReelCard({
       )}
 
       {/* Video element */}
-      {shouldLoad && !videoError ? (
+      {item.needsStreamResolve && !item.videoUrl ? (
+        <div className="relative z-10 w-full h-full max-w-2xl flex flex-col items-center justify-center p-8 text-center">
+          {item.posterUrl && (
+            <img
+              src={item.posterUrl}
+              alt={item.title}
+              className="w-full max-h-[60vh] object-contain rounded-2xl opacity-70 mb-4"
+            />
+          )}
+          {resolvingOreno ? (
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-black/70 border border-white/15 text-xs text-white">
+              <Loader2 size={14} className="animate-spin text-teal-400" />
+              <span>Memuat stream 3D MMD (Oreno3D/Iwara)...</span>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              <p className="text-xs text-gray-300 max-w-xs mx-auto">
+                Stream langsung Oreno3D/Iwara belum tersedia. Buka halaman detail untuk opsi kualitas / tautan Iwara.
+              </p>
+              {item.detailLink && (
+                <button
+                  type="button"
+                  onClick={() => onOpenDetail(item.detailLink)}
+                  className="px-4 py-2 rounded-full bg-teal-500 text-black text-xs font-bold cursor-pointer"
+                >
+                  {item.detailLabel || "Buka di Oreno3D"}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      ) : shouldLoad && !videoError ? (
         <video
           ref={videoRef}
           src={item.videoUrl}
@@ -672,6 +730,35 @@ export default function ReelsPage() {
     }
   }, []);
 
+  const handleResolveOreno3d = useCallback(async (itemId, orenoId) => {
+    try {
+      const detail = await getOreno3dDetail(orenoId);
+      if (!detail?.iwaraVideoId) return false;
+      const streamRes = await getOreno3dStream(detail.iwaraVideoId);
+      const first = streamRes?.rawVideoUrls?.[0];
+      if (!first?.url) return false;
+      const proxied = `/api/proxy?url=${encodeURIComponent(first.url)}&referer=${encodeURIComponent(
+        first.referer || "https://www.iwara.tv/"
+      )}`;
+      setItems((prev) =>
+        prev.map((it) =>
+          it.id === itemId
+            ? {
+                ...it,
+                videoUrl: proxied,
+                rawVideoUrl: first.url,
+                needsStreamResolve: false,
+                isFullVideo: true,
+              }
+            : it
+        )
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
+
   const handleDownload = async (item) => {
     if (!item?.videoUrl) return;
     setDownloadingId(item.id);
@@ -813,6 +900,7 @@ export default function ReelsPage() {
               downloading={downloadingId === item.id}
               onOpenDetail={(link) => navigate(link)}
               onUpgradeToFull={handleUpgradeToFull}
+              onResolveOreno3d={handleResolveOreno3d}
             />
           ))}
         </div>

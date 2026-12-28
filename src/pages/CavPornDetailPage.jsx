@@ -4,7 +4,11 @@ import { getCavPornDetail } from "../services/cavpornService";
 import Hls from "hls.js";
 import { useFavorites } from "../hooks/useFavorites";
 import { recordWatchHistory } from "../hooks/useWatchHistory";
-import PlayerControlsBar, { useVideoShortcuts } from "../components/ui/PlayerControlsBar";
+import PlayerControlsBar, {
+  useVideoShortcuts,
+  useVideoResume,
+  ResumePromptBanner,
+} from "../components/ui/PlayerControlsBar";
 import {
   ArrowLeft,
   Download,
@@ -31,6 +35,11 @@ export default function CavPornDetailPage() {
   const hlsRef = useRef(null);
   const { isFavorite, toggleFavorite } = useFavorites();
   useVideoShortcuts(videoRef, Boolean(data?.rawVideoSrc));
+  const { resumeAt, resumePlayback, dismissResume } = useVideoResume(
+    videoRef,
+    id ? `cavporn-${id}` : null,
+    Boolean(data?.rawVideoSrc && !videoError)
+  );
 
   useEffect(() => {
     const loadDetail = async () => {
@@ -286,12 +295,21 @@ export default function CavPornDetailPage() {
             )}
           </div>
           {data.rawVideoSrc && !videoError && (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-surface-50 border border-white/[0.07] text-xs">
-              <PlayerControlsBar videoRef={videoRef} />
-              <span className="text-[11px] text-gray-500 hidden sm:inline">
-                Shortcut: Space • ←/→ • M • F
-              </span>
-            </div>
+            <>
+              <div className="mt-3 overflow-hidden rounded-2xl border border-white/[0.07]">
+                <ResumePromptBanner
+                  resumeAt={resumeAt}
+                  onResume={resumePlayback}
+                  onDismiss={dismissResume}
+                />
+              </div>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-surface-50 border border-white/[0.07] text-xs">
+                <PlayerControlsBar videoRef={videoRef} />
+                <span className="text-[11px] text-gray-500 hidden sm:inline">
+                  Shortcut: Space • ←/→ • M • F
+                </span>
+              </div>
+            </>
           )}
         </div>
 

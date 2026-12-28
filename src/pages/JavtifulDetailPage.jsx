@@ -19,6 +19,11 @@ import { getJavtifulDetail } from "../services/javtifulService";
 import FavoriteButton from "../components/FavoriteButton";
 import { downloadMedia, getSafeFilename } from "../utils/downloadHelper";
 import { recordWatchHistory } from "../hooks/useWatchHistory";
+import {
+  useVideoResume,
+  useVideoShortcuts,
+  ResumePromptBanner,
+} from "../components/ui/PlayerControlsBar";
 
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 2];
 
@@ -70,6 +75,12 @@ export default function JavtifulDetailPage() {
 
   const streams = data?.streams || [];
   const activeStream = streams[selectedStreamIdx] || streams[0] || null;
+  useVideoShortcuts(videoRef, Boolean(activeStream));
+  const { resumeAt, resumePlayback, dismissResume } = useVideoResume(
+    videoRef,
+    slug ? `javtiful-${slug}` : null,
+    Boolean(activeStream)
+  );
 
   const seekBy = (delta) => {
     const el = videoRef.current;
@@ -199,7 +210,13 @@ export default function JavtifulDetailPage() {
 
           {/* Mobile Ergonomic Controls + Quality Switcher */}
           {activeStream && (
-            <div className="px-3 py-2.5 sm:px-5 sm:py-3 bg-surface-50 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+            <>
+              <ResumePromptBanner
+                resumeAt={resumeAt}
+                onResume={resumePlayback}
+                onDismiss={dismissResume}
+              />
+              <div className="px-3 py-2.5 sm:px-5 sm:py-3 bg-surface-50 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 sm:gap-2">
                 <button
                   type="button"
@@ -264,6 +281,7 @@ export default function JavtifulDetailPage() {
                 </button>
               </div>
             </div>
+            </>
           )}
         </div>
 

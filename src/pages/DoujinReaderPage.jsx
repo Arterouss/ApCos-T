@@ -18,6 +18,12 @@ import {
   ArrowUp,
   RefreshCw,
   Layers,
+  SlidersHorizontal,
+  ScrollText,
+  BookOpenCheck,
+  Sun,
+  ZoomIn,
+  X,
 } from "lucide-react";
 
 const AUTO_ADVANCE_SECONDS = 5;
@@ -56,6 +62,35 @@ export default function DoujinReaderPage() {
     }
   });
 
+  // Reader Mode: scroll (vertical webtoon) | page (single page slide)
+  const [readerMode, setReaderMode] = useState(() => {
+    try {
+      return localStorage.getItem("doujin_reader_mode") === "page" ? "page" : "scroll";
+    } catch {
+      return "scroll";
+    }
+  });
+  const [brightness, setBrightness] = useState(() => {
+    try {
+      const n = parseInt(localStorage.getItem("doujin_brightness") || "100", 10);
+      return Number.isFinite(n) ? Math.min(120, Math.max(40, n)) : 100;
+    } catch {
+      return 100;
+    }
+  });
+  const [zoom, setZoom] = useState(() => {
+    try {
+      const n = parseInt(localStorage.getItem("doujin_zoom") || "100", 10);
+      return Number.isFinite(n) ? Math.min(160, Math.max(60, n)) : 100;
+    } catch {
+      return 100;
+    }
+  });
+  const [showSettingsPanel, setShowSettingsPanel] = useState(false);
+  const [currentPage, setCurrentPage] = useState(0);
+  const [resumePagePrompt, setResumePagePrompt] = useState(null);
+  const pageRefs = useRef([]);
+
   // Native Fullscreen state
   const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -84,6 +119,118 @@ export default function DoujinReaderPage() {
       return next;
     });
   };
+
+  const toggleReaderMode = (e) => {
+    e?.stopPropagation?.();
+    setReaderMode((prev) => {
+      const next = prev === "scroll" ? "page" : "scroll";
+      try {
+        localStorage.setItem("doujin_reader_mode", next);
+      } catch {}
+      return next;
+    });
+  };
+
+  const updateBrightness = (val) => {
+    const clamped = Math.min(120, Math.max(40, Number(val) || 100));
+    setBrightness(clamped);
+    try {
+      localStorage.setItem("doujin_brightness", String(clamped));
+    } catch {}
+  };
+
+  const updateZoom = (val) => {
+    const clamped = Math.min(160, Math.max(60, Number(val) || 100));
+    setZoom(clamped);
+    try {
+      localStorage.setItem("doujin_zoom", String(clamped));
+    } catch {}
+  };
+
+  const pageStorageKey = `doujin_page_${chapter_id}`;
+
+  const savePageIndex = useCallback(
+    (idx) => {
+      try {
+        localStorage.setItem(pageStorageKey, String(idx));
+      } catch {}
+    },
+    [pageStorageKey]
+  );
+
+  // Restore saved page prompt when chapter images load
+  useEffect(() => {
+    if (!data?.images?.length) return;
+    try {
+      const saved = parseInt(localStorage.getItem(pageStorageKey) || "0", 10);
+      if (Number.isFinite(saved) && saved > 0 && saved < data.images.length) {
+        if (readerMode === "page") {
+          setCurrentPage(saved);
+          setResumePagePrompt(null);
+        } else {
+          setResumePagePrompt(saved);
+        }
+      } else {
+        setCurrentPage(0);
+        setResumePagePrompt(null);
+      }
+    } catch {
+      setCurrentPage(0);
+      setResumePagePrompt(null);
+    }
+  }, [data?.images?.length, pageStorageKey, readerMode]);
+
+  // Track visible page in scroll mode
+  useEffect(() => {
+    if (readerMode !== "scroll" || !data?.images?.length) return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.find((en) => en.isIntersecting);
+        if (!visible) return;
+        const idx = parseInt(visible.target.getAttribute("data-page-idx"), 10);
+        if (Number.isFinite(idx)) {
+          setCurrentPage(idx);
+          savePageIndex(idx);
+        }
+      },
+      { threshold: 0.3 }
+    );
+    pageRefs.current.forEach((el) => {
+      if (el) obs.observe(el);
+    });
+    return () => obs.disconnect();
+  }, [readerMode, data?.images?.length, savePageIndex]);
+
+  const jumpToPage = useCallback(
+    (idx) => {
+      const total = data?.images?.length || 0;
+      if (total === 0) return;
+      const clamped = Math.max(0, Math.min(total - 1, idx));
+      setCurrentPage(clamped);
+      savePageIndex(clamped);
+      setResumePagePrompt(null);
+      if (readerMode === "scroll" && pageRefs.current[clamped]) {
+        pageRefs.current[clamped].scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    },
+    [data?.images?.length, readerMode, savePageIndex]
+  );
+
+  // Keyboard navigation in page mode
+  useEffect(() => {
+    if (readerMode !== "page" || !data?.images?.length) return;
+    const onKey = (e) => {
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        jumpToPage(currentPage + 1);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        jumpToPage(currentPage - 1);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [readerMode, data?.images?.length, currentPage, jumpToPage]);
 
   // Toggle native Fullscreen
   const toggleFullscreen = (e) => {
@@ -324,8 +471,42 @@ export default function DoujinReaderPage() {
             </div>
           </div>
 
-          {/* Controls: Full Width toggle, Fullscreen toggle, Prev/Next Chapters */}
+          {/* Controls: Mode, Settings, Full Width, Fullscreen, Prev/Next */}
           <div className="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
+            {/* Reading Mode Toggle: Scroll vs Page */}
+            <button
+              onClick={toggleReaderMode}
+              className={`p-2 rounded-xl border transition-all flex items-center gap-1 cursor-pointer text-xs font-semibold ${
+                readerMode === "page"
+                  ? "bg-violet-600/30 border-violet-500/50 text-violet-200 hover:bg-violet-600/40"
+                  : "bg-white/[0.05] border-white/10 text-gray-300 hover:bg-white/[0.12]"
+              }`}
+              title={readerMode === "page" ? "Mode Halaman (Klik untuk Scroll Vertikal)" : "Mode Scroll (Klik untuk Slide Halaman)"}
+              aria-label="Toggle Mode Baca"
+            >
+              {readerMode === "page" ? <BookOpenCheck size={16} /> : <ScrollText size={16} />}
+              <span className="hidden sm:inline text-[11px]">
+                {readerMode === "page" ? "Halaman" : "Scroll"}
+              </span>
+            </button>
+
+            {/* Brightness & Zoom Settings Toggle */}
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowSettingsPanel((v) => !v);
+              }}
+              className={`p-2 rounded-xl border transition-all cursor-pointer ${
+                showSettingsPanel || brightness !== 100 || zoom !== 100
+                  ? "bg-amber-500/20 border-amber-500/40 text-amber-300"
+                  : "bg-white/[0.05] border-white/10 text-gray-300 hover:bg-white/[0.12]"
+              }`}
+              title="Pengaturan Kecerahan & Zoom"
+              aria-label="Pengaturan Tampilan"
+            >
+              <SlidersHorizontal size={16} />
+            </button>
+
             {/* Width Toggle: Full (Edge-to-Edge) vs Fit */}
             <button
               onClick={toggleFullWidth}
@@ -375,21 +556,161 @@ export default function DoujinReaderPage() {
             )}
           </div>
         </div>
+
+        {/* Collapsible Brightness & Zoom Panel */}
+        {showSettingsPanel && (
+          <div className="border-t border-white/10 bg-black/90 px-4 py-3">
+            <div className="max-w-3xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <label className="flex items-center gap-3">
+                <Sun size={15} className="text-amber-300 shrink-0" />
+                <span className="text-gray-300 w-20 shrink-0">Cerah {brightness}%</span>
+                <input
+                  type="range"
+                  min={40}
+                  max={120}
+                  value={brightness}
+                  onChange={(e) => updateBrightness(e.target.value)}
+                  className="flex-1 accent-indigo-500 cursor-pointer"
+                />
+              </label>
+
+              <label className="flex items-center gap-3">
+                <ZoomIn size={15} className="text-cyan-300 shrink-0" />
+                <span className="text-gray-300 w-20 shrink-0">Zoom {zoom}%</span>
+                <input
+                  type="range"
+                  min={60}
+                  max={160}
+                  value={zoom}
+                  onChange={(e) => updateZoom(e.target.value)}
+                  className="flex-1 accent-indigo-500 cursor-pointer"
+                />
+              </label>
+            </div>
+          </div>
+        )}
       </header>
+
+      {/* Resume Last Page Prompt (Scroll mode) */}
+      {readerMode === "scroll" && resumePagePrompt !== null && (
+        <div
+          className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-indigo-950/95 border border-indigo-400/40 shadow-2xl flex items-center gap-2.5 text-xs backdrop-blur-xl"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <span className="text-indigo-100 whitespace-nowrap">
+            Lanjut dari <strong>Hal {resumePagePrompt + 1}</strong>?
+          </span>
+          <button
+            type="button"
+            onClick={() => jumpToPage(resumePagePrompt)}
+            className="px-3 py-1 rounded-full bg-indigo-500 hover:bg-indigo-400 text-white font-bold cursor-pointer"
+          >
+            Lompat
+          </button>
+          <button
+            type="button"
+            aria-label="Tutup"
+            onClick={() => setResumePagePrompt(null)}
+            className="p-0.5 text-gray-300 hover:text-white cursor-pointer"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
 
       {/* ── Main Comic Reader Stream (Tap anywhere to toggle controls) ── */}
       <main
         className={`flex-1 w-full min-h-screen flex flex-col relative transition-all duration-300 pt-0 ${
-          isFullWidth ? "max-w-none px-0" : "max-w-4xl mx-auto px-2 sm:px-4"
+          readerMode === "page"
+            ? "max-w-none px-0 justify-center"
+            : isFullWidth
+              ? "max-w-none px-0"
+              : "max-w-4xl mx-auto px-2 sm:px-4"
         }`}
+        style={{ filter: brightness !== 100 ? `brightness(${brightness}%)` : undefined }}
         onClick={() => setShowControls((prev) => !prev)}
       >
         {data.images && data.images.length > 0 ? (
+          readerMode === "page" ? (
+            <div className="min-h-screen flex flex-col items-center justify-center relative py-14 px-2">
+              {/* Left / Right tap zones for flipping pages */}
+              <button
+                type="button"
+                aria-label="Halaman sebelumnya"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  jumpToPage(currentPage - 1);
+                }}
+                disabled={currentPage <= 0}
+                className="fixed left-0 top-16 bottom-20 w-[22%] z-20 cursor-pointer disabled:cursor-default"
+              />
+              <button
+                type="button"
+                aria-label="Halaman berikutnya"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  jumpToPage(currentPage + 1);
+                }}
+                disabled={currentPage >= data.images.length - 1}
+                className="fixed right-0 top-16 bottom-20 w-[22%] z-20 cursor-pointer disabled:cursor-default"
+              />
+
+              <img
+                key={currentPage}
+                src={data.images[currentPage]}
+                alt={`Halaman ${currentPage + 1}`}
+                className="block max-h-[86vh] w-auto object-contain select-none rounded-md shadow-2xl transition-all duration-200"
+                style={{ width: zoom !== 100 ? `${zoom}%` : undefined, maxWidth: zoom > 100 ? "none" : "100%" }}
+                referrerPolicy="no-referrer"
+              />
+
+              {/* Bottom Page Slider */}
+              <div
+                className="fixed bottom-4 inset-x-4 max-w-md mx-auto z-40 px-4 py-2.5 rounded-2xl bg-black/85 border border-white/15 backdrop-blur-xl flex items-center gap-3 text-xs shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button
+                  type="button"
+                  onClick={() => jumpToPage(currentPage - 1)}
+                  disabled={currentPage <= 0}
+                  className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-30 cursor-pointer"
+                >
+                  <ChevronLeft size={16} />
+                </button>
+                <input
+                  type="range"
+                  min={0}
+                  max={data.images.length - 1}
+                  value={currentPage}
+                  onChange={(e) => jumpToPage(Number(e.target.value))}
+                  className="flex-1 accent-indigo-500 cursor-pointer"
+                />
+                <span className="font-mono font-bold text-gray-200 shrink-0">
+                  {currentPage + 1}/{data.images.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => jumpToPage(currentPage + 1)}
+                  disabled={currentPage >= data.images.length - 1}
+                  className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-30 cursor-pointer"
+                >
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+            </div>
+          ) : (
           <>
-            <div className="space-y-0 w-full flex flex-col items-center">
+            <div
+              className="space-y-0 w-full mx-auto flex flex-col items-center transition-all duration-200"
+              style={zoom !== 100 ? { width: `${zoom}%`, maxWidth: zoom > 100 ? "none" : "100%" } : undefined}
+            >
               {data.images.map((imgUrl, idx) => (
                 <div
                   key={idx}
+                  data-page-idx={idx}
+                  ref={(el) => {
+                    pageRefs.current[idx] = el;
+                  }}
                   className="relative w-full bg-black flex justify-center items-center overflow-hidden"
                   style={{ minHeight: "120px" }}
                 >
@@ -518,6 +839,7 @@ export default function DoujinReaderPage() {
               </div>
             </div>
           </>
+          )
         ) : (
           <div className="text-center py-24 text-gray-500">
             Tidak ada gambar di dalam chapter ini.

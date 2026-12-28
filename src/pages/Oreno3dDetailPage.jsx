@@ -19,7 +19,11 @@ import FavoriteButton from "../components/FavoriteButton";
 import MediaCard from "../components/ui/MediaCard";
 import { usePersistentState } from "../hooks/usePersistentState";
 import { recordWatchHistory } from "../hooks/useWatchHistory";
-import PlayerControlsBar, { useVideoShortcuts } from "../components/ui/PlayerControlsBar";
+import PlayerControlsBar, {
+  useVideoShortcuts,
+  useVideoResume,
+  ResumePromptBanner,
+} from "../components/ui/PlayerControlsBar";
 
 export default function Oreno3dDetailPage() {
   const { id } = useParams();
@@ -38,6 +42,11 @@ export default function Oreno3dDetailPage() {
   const [streamChecked, setStreamChecked] = useState(false);
   const videoRef = useRef(null);
   useVideoShortcuts(videoRef, streams.length > 0);
+  const { resumeAt, resumePlayback, dismissResume } = useVideoResume(
+    videoRef,
+    data?.id ? `oreno3d-${data.id}` : null,
+    streams.length > 0
+  );
 
   useEffect(() => {
     let active = true;
@@ -219,6 +228,12 @@ export default function Oreno3dDetailPage() {
               </div>
             )}
           </div>
+
+          <ResumePromptBanner
+            resumeAt={resumeAt}
+            onResume={resumePlayback}
+            onDismiss={dismissResume}
+          />
 
           {/* Quality & External Bar */}
           <div className="px-4 py-3 bg-[#101018] border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-3 text-xs">

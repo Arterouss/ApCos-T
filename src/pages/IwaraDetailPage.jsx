@@ -19,7 +19,11 @@ import FavoriteButton from "../components/FavoriteButton";
 import MediaCard from "../components/ui/MediaCard";
 import { usePersistentState } from "../hooks/usePersistentState";
 import { recordWatchHistory } from "../hooks/useWatchHistory";
-import PlayerControlsBar, { useVideoShortcuts } from "../components/ui/PlayerControlsBar";
+import PlayerControlsBar, {
+  useVideoShortcuts,
+  useVideoResume,
+  ResumePromptBanner,
+} from "../components/ui/PlayerControlsBar";
 
 const getYoutubeEmbedUrl = (embedUrl) => {
   if (!embedUrl) return null;
@@ -40,6 +44,11 @@ export default function IwaraDetailPage() {
   const [selectedStreamIdx, setSelectedStreamIdx] = useState(0);
   const videoRef = useRef(null);
   useVideoShortcuts(videoRef, Boolean(data));
+  const { resumeAt, resumePlayback, dismissResume } = useVideoResume(
+    videoRef,
+    data?.id ? `iwara-${data.id}` : null,
+    Boolean((data?.rawVideoUrls || []).length > 0)
+  );
 
   useEffect(() => {
     let active = true;
@@ -203,6 +212,12 @@ export default function IwaraDetailPage() {
               </div>
             )}
           </div>
+
+          <ResumePromptBanner
+            resumeAt={resumeAt}
+            onResume={resumePlayback}
+            onDismiss={dismissResume}
+          />
 
           {/* Quality & External Bar */}
           <div className="px-4 py-3 bg-[#101018] border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-3 text-xs">

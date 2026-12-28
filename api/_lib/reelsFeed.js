@@ -3,6 +3,7 @@ import { getRealbooruPosts, getRealbooruPost } from "./scraperRealbooru.js";
 import { getCoomerRecentPosts } from "./scraperCoomer.js";
 import { getJavtifulVideos, getJavtifulDetail } from "./scraperJavtiful.js";
 import { scrapePorn3dxList, scrapePorn3dxDetail } from "./scraperPorn3dx.js";
+import { scrapeOreno3dList } from "./scraperOreno3d.js";
 import { filterBlockedItems } from "./contentFilter.js";
 
 const R34_USER_ID = "5762968";
@@ -205,6 +206,34 @@ async function fetchPorn3dxReels(limit = 3) {
 }
 
 /**
+ * Fetch random 3D MMD entries from Oreno3D (stream resolved lazily in Reels UI)
+ */
+async function fetchOreno3dReels(limit = 4) {
+  const sorts = ["hot", "popularity", "latest"];
+  const sort = sorts[randomInt(0, sorts.length - 1)];
+  const page = randomInt(1, 5);
+  const res = await scrapeOreno3dList({ page, sort });
+  const picked = shuffleArray(res?.videos || []).slice(0, limit);
+
+  return picked.map((v) => ({
+    id: `oreno3d-${v.id}`,
+    source: "Oreno3D",
+    sourceKey: "oreno3d",
+    title: v.title || `Oreno3D #${v.id}`,
+    tags: (v.tags || []).slice(0, 5),
+    videoUrl: "",
+    rawVideoUrl: "",
+    posterUrl: v.thumbnail || "",
+    detailLink: `/oreno3d/${encodeURIComponent(v.id)}`,
+    detailLabel: "Tonton di Oreno3D",
+    author: v.author || "Oreno3D",
+    oreno3dId: String(v.id),
+    needsStreamResolve: true,
+    isFullVideo: true,
+  }));
+}
+
+/**
  * Aggregate randomized Reels feed from multiple video sources in ApiCos
  */
 export async function getRandomReelsFeed({ source = "all" } = {}) {
@@ -224,6 +253,9 @@ export async function getRandomReelsFeed({ source = "all" } = {}) {
   }
   if (source === "all" || source === "porn3dx") {
     tasks.push(fetchPorn3dxReels(source === "porn3dx" ? 6 : 3));
+  }
+  if (source === "all" || source === "oreno3d") {
+    tasks.push(fetchOreno3dReels(source === "oreno3d" ? 10 : 4));
   }
 
   const results = await Promise.allSettled(tasks);

@@ -544,6 +544,7 @@ export default function Home() {
                     image={item.cover_url}
                     title={item.title}
                     badge={item.type || "Riwayat"}
+                    duration={item.progressText ? `Lanjut ${item.progressText}` : undefined}
                     metaLeft={item.source || "ApiCos"}
                     metaRight={new Date(item.visitedAt).toLocaleDateString("id-ID", {
                       day: "numeric",

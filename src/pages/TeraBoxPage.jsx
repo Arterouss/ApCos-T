@@ -35,7 +35,11 @@ import {
   removeTeraBoxHistory,
 } from "../services/teraboxService";
 import { recordWatchHistory } from "../hooks/useWatchHistory";
-import PlayerControlsBar, { useVideoShortcuts } from "../components/ui/PlayerControlsBar";
+import PlayerControlsBar, {
+  useVideoShortcuts,
+  useVideoResume,
+  ResumePromptBanner,
+} from "../components/ui/PlayerControlsBar";
 
 export default function TeraBoxPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -68,6 +72,14 @@ export default function TeraBoxPage() {
   const autoLoadedRef = useRef(false);
 
   useVideoShortcuts(videoRef, Boolean(activeFile));
+  const teraboxHistoryId = shareMeta?.canonicalUrl
+    ? `terabox-${shareMeta.canonicalUrl}`
+    : null;
+  const { resumeAt, resumePlayback, dismissResume } = useVideoResume(
+    videoRef,
+    teraboxHistoryId,
+    Boolean(activeFile && streams.length > 0 && !videoError)
+  );
 
   const playFile = useCallback(
     async (file, metaSnapshot) => {
@@ -525,6 +537,12 @@ export default function TeraBoxPage() {
                 </div>
               )}
             </div>
+
+            <ResumePromptBanner
+              resumeAt={resumeAt}
+              onResume={resumePlayback}
+              onDismiss={dismissResume}
+            />
 
             {/* Player Controls & Quality Bar */}
             <div className="px-4 py-3 bg-[#101018] border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-3 text-xs">
