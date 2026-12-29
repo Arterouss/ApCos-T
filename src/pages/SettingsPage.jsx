@@ -14,9 +14,12 @@ import {
   Search,
   Database,
   ShieldCheck,
+  Palette,
+  Sparkles,
+  RotateCcw,
 } from "lucide-react";
 import { CatalogHeader } from "../components/ui/CatalogKit";
-import { useTheme } from "../context/ThemeContext";
+import { useTheme, ACCENT_PALETTES, GLOW_LEVELS } from "../context/ThemeContext";
 import { useVault } from "../context/VaultContext";
 import { useFavorites } from "../hooks/useFavorites";
 import { useWatchHistory } from "../hooks/useWatchHistory";
@@ -34,7 +37,7 @@ const AUTOLOCK_OPTIONS = [
 ];
 
 export default function SettingsPage() {
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, accent, setAccent, glow, setGlow, resetAppearance } = useTheme();
   const { isUnlocked, lockVault, autoLockMinutes, setAutoLockMinutes } = useVault();
   const { syncKey, syncStatus, syncNow, favorites } = useFavorites();
   const { history, clearHistory } = useWatchHistory();
@@ -99,12 +102,28 @@ export default function SettingsPage() {
           </div>
         )}
 
-        {/* 1. Theme */}
-        <section className="media-card rounded-3xl p-5 space-y-3">
-          <h2 className="text-sm font-bold text-white flex items-center gap-2">
-            {theme === "light" ? <Sun size={16} className="text-amber-400" /> : <Moon size={16} className="text-accent-soft" />}
-            Tema Tampilan
-          </h2>
+        {/* 1. Theme & Accent Palette Customizer */}
+        <section className="media-card rounded-3xl p-5 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-white flex items-center gap-2">
+              <Palette size={16} className="text-accent-soft" />
+              Tema &amp; Warna Aksen
+            </h2>
+            {(theme !== "dark" || accent !== "violet" || glow !== "subtle") && (
+              <button
+                type="button"
+                onClick={() => {
+                  resetAppearance();
+                  flash("Tampilan dikembalikan ke default.");
+                }}
+                className="text-[11px] font-semibold text-gray-400 hover:text-white inline-flex items-center gap-1 cursor-pointer"
+              >
+                <RotateCcw size={12} />
+                Reset Default
+              </button>
+            )}
+          </div>
+
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -122,6 +141,62 @@ export default function SettingsPage() {
               <Sun size={13} />
               <span>Terang</span>
             </button>
+          </div>
+
+          <div className="space-y-2.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400 block">
+              Palet Warna Aksen
+            </span>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
+              {ACCENT_PALETTES.map((p) => {
+                const active = accent === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      setAccent(p.id);
+                      flash(`Warna aksen diubah ke ${p.label}.`);
+                    }}
+                    className={`p-2.5 rounded-2xl border flex items-center gap-2.5 transition-all cursor-pointer ${
+                      active
+                        ? "bg-accent/15 border-accent text-white shadow-soft"
+                        : "bg-surface-200/70 border-white/[0.08] text-gray-300 hover:border-white/25 hover:text-white"
+                    }`}
+                  >
+                    <span
+                      className="w-6 h-6 rounded-full shrink-0 flex items-center justify-center shadow-sm"
+                      style={{ background: p.swatch }}
+                    >
+                      {active && <Check size={13} className="text-[#fff]" />}
+                    </span>
+                    <span className="text-xs font-semibold truncate">{p.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400 inline-flex items-center gap-1.5">
+              <Sparkles size={12} className="text-accent-soft" />
+              Intensitas Glow Latar
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {GLOW_LEVELS.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => {
+                    setGlow(g.id);
+                    flash(`Intensitas glow diatur ke ${g.label}.`);
+                  }}
+                  className={`chip ${glow === g.id ? "chip-active" : ""}`}
+                >
+                  {g.label}
+                </button>
+              ))}
+            </div>
           </div>
         </section>
 

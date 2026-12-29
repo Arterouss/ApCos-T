@@ -10,10 +10,12 @@
     <meta name="referrer" content="no-referrer" />
     <meta name="theme-color" content="#0a0a0f" />
     <script>
-      // Terapkan tema sebelum render pertama agar tidak berkedip
+      // Terapkan tema, aksen, dan glow sebelum render pertama agar tidak berkedip
       (function () {
         try {
           var t = localStorage.getItem("apicos_theme");
+          var a = localStorage.getItem("apicos_accent");
+          var g = localStorage.getItem("apicos_glow");
           var root = document.documentElement;
           if (t === "light") {
             root.classList.add("light");
@@ -21,6 +23,8 @@
           } else {
             root.classList.add("dark");
           }
+          if (a) root.setAttribute("data-accent", a);
+          if (g) root.setAttribute("data-glow", g);
         } catch (e) {}
       })();
     </script>

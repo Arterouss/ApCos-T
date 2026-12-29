@@ -289,7 +289,7 @@ function AppContent({
           className="absolute inset-x-0 top-0 h-[520px]"
           style={{
             background:
-              "radial-gradient(60% 60% at 15% 0%, rgb(var(--accent) / 0.10) 0%, transparent 70%), radial-gradient(50% 50% at 90% 10%, rgb(var(--accent-2) / 0.08) 0%, transparent 70%)",
+              "radial-gradient(60% 60% at 15% 0%, rgb(var(--accent) / var(--glow-a, 0.10)) 0%, transparent 70%), radial-gradient(50% 50% at 90% 10%, rgb(var(--accent-2) / var(--glow-b, 0.08)) 0%, transparent 70%)",
           }}
         />
       </div>

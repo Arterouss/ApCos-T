@@ -42,10 +42,93 @@
   --accent-soft: 167 139 250;
   --accent-ink: 196 181 253;
 
+  --glow-a: 0.10;
+  --glow-b: 0.08;
+
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px -4px rgb(0 0 0 / 0.35);
   --shadow-lg: 0 2px 6px rgb(0 0 0 / 0.25), 0 18px 40px -12px rgb(0 0 0 / 0.55);
 
   color-scheme: dark;
+}
+
+/* ── Accent Palettes (Dark & Light tuned contrast) ──────────────────── */
+html[data-accent="rose"] {
+  --accent: 244 63 94;
+  --accent-2: 236 72 153;
+  --accent-soft: 251 113 133;
+  --accent-ink: 253 164 175;
+}
+html.light[data-accent="rose"] {
+  --accent: 225 29 72;
+  --accent-2: 219 39 119;
+  --accent-soft: 244 63 94;
+  --accent-ink: 190 18 60;
+}
+
+html[data-accent="cyan"] {
+  --accent: 6 182 212;
+  --accent-2: 14 165 233;
+  --accent-soft: 34 211 238;
+  --accent-ink: 103 232 249;
+}
+html.light[data-accent="cyan"] {
+  --accent: 8 145 178;
+  --accent-2: 2 132 199;
+  --accent-soft: 6 182 212;
+  --accent-ink: 14 116 144;
+}
+
+html[data-accent="emerald"] {
+  --accent: 16 185 129;
+  --accent-2: 20 184 166;
+  --accent-soft: 52 211 153;
+  --accent-ink: 110 231 183;
+}
+html.light[data-accent="emerald"] {
+  --accent: 5 150 105;
+  --accent-2: 13 148 136;
+  --accent-soft: 16 185 129;
+  --accent-ink: 4 120 87;
+}
+
+html[data-accent="amber"] {
+  --accent: 245 158 11;
+  --accent-2: 249 115 22;
+  --accent-soft: 251 191 36;
+  --accent-ink: 252 211 77;
+}
+html.light[data-accent="amber"] {
+  --accent: 217 119 6;
+  --accent-2: 234 88 12;
+  --accent-soft: 245 158 11;
+  --accent-ink: 180 83 9;
+}
+
+html[data-accent="mono"] {
+  --accent: 113 113 122;
+  --accent-2: 82 82 91;
+  --accent-soft: 212 212 216;
+  --accent-ink: 244 244 245;
+}
+html.light[data-accent="mono"] {
+  --accent: 63 63 70;
+  --accent-2: 39 39 42;
+  --accent-soft: 82 82 91;
+  --accent-ink: 24 24 27;
+}
+
+/* ── Ambient Glow Intensity ─────────────────────────────────────────── */
+html[data-glow="off"] {
+  --glow-a: 0;
+  --glow-b: 0;
+}
+html[data-glow="subtle"] {
+  --glow-a: 0.10;
+  --glow-b: 0.08;
+}
+html[data-glow="vivid"] {
+  --glow-a: 0.22;
+  --glow-b: 0.16;
 }
 
 /* ── Light ──────────────────────────────────────────────────────────── */
