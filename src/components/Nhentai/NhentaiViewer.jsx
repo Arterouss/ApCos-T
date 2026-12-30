@@ -61,13 +61,12 @@ export default function NhentaiViewer({ gallery, galleries = [], currentIdx = -1
   const prevGallery = currentIdx > 0 ? galleries[currentIdx - 1] : null;
 
   const handleClose = useCallback(() => {
-    window.dispatchEvent(new Event("nhentai-read-update"));
+    clearTimeout(timerRef.current);
     onClose();
   }, [onClose]);
 
   const goToGallery = useCallback((g, idx) => {
     clearTimeout(timerRef.current);
-    window.scrollTo(0, 0);
     if (scrollContainerRef.current) scrollContainerRef.current.scrollTop = 0;
     onNavigate(g, idx);
   }, [onNavigate]);
@@ -76,6 +75,7 @@ export default function NhentaiViewer({ gallery, galleries = [], currentIdx = -1
 
   // Load detail
   useEffect(() => {
+    let cancelled = false;
     setDetail(null);
     setLoading(true);
     setError(null);
@@ -84,9 +84,20 @@ export default function NhentaiViewer({ gallery, galleries = [], currentIdx = -1
     clearTimeout(timerRef.current);
 
     fetchNhentaiDetail(gallery.id)
-      .then(d => setDetail(d))
-      .catch(() => setError("Gagal memuat detail manga"))
-      .finally(() => setLoading(false));
+      .then((d) => {
+        if (!cancelled) setDetail(d);
+      })
+      .catch(() => {
+        if (!cancelled) setError("Gagal memuat detail manga");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timerRef.current);
+    };
   }, [gallery.id]);
 
   // Keyboard close

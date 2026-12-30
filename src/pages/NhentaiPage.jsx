@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef, useCallback } from "react";
 import {
   Search,
   BookOpen,
@@ -73,16 +73,16 @@ export default function NhentaiPage() {
   const [selectedGallery, setSelectedGallery] = useState(null);
   const [selectedGalleryIdx, setSelectedGalleryIdx] = useState(-1);
 
-  const openGallery = (gallery, idx) => {
+  const openGallery = useCallback((gallery, idx) => {
     setSelectedGallery(gallery);
     setSelectedGalleryIdx(idx);
-  };
+  }, []);
 
-  const closeGallery = () => {
+  const closeGallery = useCallback(() => {
     window.dispatchEvent(new Event("nhentai-read-update"));
     setSelectedGallery(null);
     setSelectedGalleryIdx(-1);
-  };
+  }, []);
 
   useModalBack(!!selectedGallery, closeGallery);
 
@@ -165,7 +165,7 @@ export default function NhentaiPage() {
           gallery={selectedGallery}
           galleries={galleries}
           currentIdx={selectedGalleryIdx}
-          onNavigate={(gallery, idx) => openGallery(gallery, idx)}
+          onNavigate={openGallery}
           onClose={closeGallery}
         />
       )}
