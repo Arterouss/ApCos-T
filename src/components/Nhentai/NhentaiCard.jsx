@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { BookOpen, Heart, CheckCircle2 } from "lucide-react";
-import { isNhentaiRead } from "./NhentaiViewer";
+import { isNhentaiRead } from "../../utils/nhentaiRead";
 import { filterBlockedTags } from "../../utils/contentFilter";
 import FavoriteButton from "../FavoriteButton";
 

@@ -310,7 +310,7 @@ function MediaViewer({ post, detail, loading, onClose, onTagClick, onPrev, onNex
 }
 
 // ── Main Page ─────────────────────────────────────────────────────────────
-export default function RealbooruPage({ onOpenSidebar }) {
+export default function RealbooruPage() {
   const [page, setPage] = usePersistentState("realbooru_page", 1);
   const [currentTag, setCurrentTag] = usePersistentState("realbooru_tag", "");
   const [searchInput, setSearchInput] = usePersistentState("realbooru_search_input", "");
@@ -323,7 +323,7 @@ export default function RealbooruPage({ onOpenSidebar }) {
   const [loading, setLoading] = useState(!cached);
   const [error, setError] = useState(null);
   const [totalPages, setTotalPages] = useState(cached?.totalPages || 1);
-  const [hasMore, setHasMore] = useState(cached?.hasMore ?? true);
+  const [, setHasMore] = useState(cached?.hasMore ?? true);
 
   useScrollRestoration("realbooru", !loading);
 
@@ -431,14 +431,14 @@ export default function RealbooruPage({ onOpenSidebar }) {
     setCurrentTag(tags);
     setActiveHotTag(-1);
     fetchPosts(tags, 1);
-  }, [fetchPosts]);
+  }, [fetchPosts, setActiveHotTag, setCurrentTag]);
 
   const handleHotTag = useCallback((idx, tags) => {
     setActiveHotTag(idx);
     setCurrentTag(tags);
     setSearchInput(tags);
     fetchPosts(tags, 1);
-  }, [fetchPosts]);
+  }, [fetchPosts, setActiveHotTag, setCurrentTag, setSearchInput]);
 
   // Viewer
   const openViewer = useCallback(async (idx) => {
@@ -474,7 +474,7 @@ export default function RealbooruPage({ onOpenSidebar }) {
     setCurrentTag(tag);
     setActiveHotTag(-1);
     fetchPosts(tag, 1, false);
-  }, [fetchPosts]);
+  }, [fetchPosts, setActiveHotTag, setCurrentTag, setSearchInput]);
 
   return (
     <div className="min-h-screen text-white pt-4 md:pt-8 px-3.5 sm:px-5 md:px-8 pb-24">

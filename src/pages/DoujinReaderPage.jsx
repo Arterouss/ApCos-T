@@ -99,7 +99,6 @@ export default function DoujinReaderPage() {
   const [showScrollTop, setShowScrollTop] = useState(false);
 
   // Read-to-bottom detection
-  const [finishedReading, setFinishedReading] = useState(false);
   const [countdown, setCountdown] = useState(null);
   const sentinelRef = useRef(null);
   const timerRef = useRef(null);
@@ -115,7 +114,9 @@ export default function DoujinReaderPage() {
       const next = !prev;
       try {
         localStorage.setItem("doujin_full_width", String(next));
-      } catch {}
+      } catch {
+        // ignore storage errors
+      }
       return next;
     });
   };
@@ -126,7 +127,9 @@ export default function DoujinReaderPage() {
       const next = prev === "scroll" ? "page" : "scroll";
       try {
         localStorage.setItem("doujin_reader_mode", next);
-      } catch {}
+      } catch {
+        // ignore storage errors
+      }
       return next;
     });
   };
@@ -136,7 +139,9 @@ export default function DoujinReaderPage() {
     setBrightness(clamped);
     try {
       localStorage.setItem("doujin_brightness", String(clamped));
-    } catch {}
+    } catch {
+      // ignore storage errors
+    }
   };
 
   const updateZoom = (val) => {
@@ -144,7 +149,9 @@ export default function DoujinReaderPage() {
     setZoom(clamped);
     try {
       localStorage.setItem("doujin_zoom", String(clamped));
-    } catch {}
+    } catch {
+      // ignore storage errors
+    }
   };
 
   const pageStorageKey = `doujin_page_${chapter_id}`;
@@ -153,7 +160,9 @@ export default function DoujinReaderPage() {
     (idx) => {
       try {
         localStorage.setItem(pageStorageKey, String(idx));
-      } catch {}
+      } catch {
+        // ignore storage errors
+      }
     },
     [pageStorageKey]
   );
@@ -319,7 +328,6 @@ export default function DoujinReaderPage() {
         if (!entry.isIntersecting) return;
         observer.disconnect();
 
-        setFinishedReading(true);
         if (!alreadyRead) markRead(chapter_id);
 
         if (nextSlug) {
@@ -346,9 +354,8 @@ export default function DoujinReaderPage() {
 
   // Reset when chapter changes
   useEffect(() => {
-    setFinishedReading(false);
     setCountdown(null);
-    clearInterval(timerRef.current);
+    clearTimeout(timerRef.current);
     setShowControls(true);
   }, [chapter_id]);
 
@@ -362,7 +369,9 @@ export default function DoujinReaderPage() {
         const res = await getDoujinChapter(chapter_id);
         if (isMounted) {
           setData(res);
-          if (!mangaSlug && res.mangaSlug) setMangaSlug(res.mangaSlug);
+          if (res.mangaSlug) {
+            setMangaSlug((prev) => prev || res.mangaSlug);
+          }
         }
       } catch (err) {
         if (isMounted) setError(err.message || "Gagal memuat chapter.");

@@ -32,10 +32,10 @@
   ],
   "shortcuts": [
     {
-      "name": "Anime Stream",
-      "short_name": "Anime",
-      "description": "Nonton Anime Subtitle Indonesia",
-      "url": "/anime",
+      "name": "Reels Feed",
+      "short_name": "Reels",
+      "description": "Jelajahi feed video vertikal dari berbagai sumber",
+      "url": "/reels",
       "icons": [{ "src": "/icon-192x192.png", "sizes": "192x192" }]
     },
     {

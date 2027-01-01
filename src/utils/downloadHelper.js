@@ -172,7 +172,7 @@ export async function downloadMedia(url, filename, options = {}) {
   try {
     triggerDirectDownload(proxyUrl, safeFilename);
     return { success: true, method: "proxy_attachment" };
-  } catch (err) {
+  } catch {
     // Strategy 4: Direct fallback to raw URL
     triggerDirectDownload(url, safeFilename);
     return { success: true, method: "raw_fallback" };

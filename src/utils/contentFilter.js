@@ -31,8 +31,8 @@ const BLOCKED_PATTERNS = [
   /\bguys?[\s\-_]*only\b/i,
   /\bguy[\s\-_]*on[\s\-_]*guy\b/i,
   /\bguy[\s\-_]*x[\s\-_]*guy\b/i,
-  /\bm[\s\/_\-]m\b/i,
-  /\bmale[\s\/_\-]male\b/i,
+  /\bm[\s/_-]m\b/i,
+  /\bmale[\s/_-]male\b/i,
 
   // Specific gay actions/tags in boorus
   /\bgay[\s\-_]+(sex|kiss|couple|romance|porn|action|threesome|group|orgy)\b/i,

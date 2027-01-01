@@ -70,6 +70,11 @@ export default function TeraBoxPage() {
   const videoRef = useRef(null);
   const hlsRef = useRef(null);
   const autoLoadedRef = useRef(false);
+  const cookieInputRef = useRef(cookieInput);
+
+  useEffect(() => {
+    cookieInputRef.current = cookieInput;
+  }, [cookieInput]);
 
   useVideoShortcuts(videoRef, Boolean(activeFile));
   const teraboxHistoryId = shareMeta?.canonicalUrl
@@ -225,7 +230,7 @@ export default function TeraBoxPage() {
     };
 
     if (currentStream.type === "hls" && Hls.isSupported()) {
-      const savedCookie = cookieInput.trim();
+      const savedCookie = String(cookieInputRef.current || "").trim();
       const hls = new Hls({
         xhrSetup: savedCookie
           ? (xhr, xhrUrl) => {
@@ -275,12 +280,6 @@ export default function TeraBoxPage() {
       }
     };
   }, [currentStream]);
-
-  const seekBy = (delta) => {
-    const el = videoRef.current;
-    if (!el) return;
-    el.currentTime = Math.max(0, Math.min(el.duration || Infinity, (el.currentTime || 0) + delta));
-  };
 
   const handleOpenFolder = (folder) => {
     const nextStack = [...dirStack, { name: folder.name, path: folder.path }];

@@ -295,7 +295,7 @@ router.get('/image', async (req, res) => {
         res.set('Cache-Control', 'public, max-age=86400'); // Cache for 1 day
         return response.body.pipe(res);
       }
-    } catch (e) {
+    } catch {
       clearTimeout(timeoutId);
     }
 
@@ -308,7 +308,9 @@ router.get('/image', async (req, res) => {
         res.set('Cache-Control', 'public, max-age=86400');
         return corsRes.body.pipe(res);
       }
-    } catch (e) {}
+    } catch {
+      // try next image proxy fallback
+    }
 
     // 3. Fallback: ZenRows Proxy
     const proxyUrl = buildZenRowsUrl(url);

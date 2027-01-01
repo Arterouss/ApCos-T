@@ -227,6 +227,36 @@ function PersonalVideoVault() {
     }
   }, [playbackSpeed, playingVideo, playerMode]);
 
+  const folderLinksRef = useRef(folderLinks);
+  useEffect(() => {
+    folderLinksRef.current = folderLinks;
+  }, [folderLinks]);
+
+  const fetchVideos = useCallback(async (linksToFetch) => {
+    const targets = linksToFetch || folderLinksRef.current;
+    if (!targets || targets.length === 0) return;
+
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await axios.get("/api/personal/drive", {
+        params: { folderLinks: targets },
+      });
+      if (res.data.success) {
+        setVideos(res.data.data || []);
+        setFolderStats(res.data.folderStats || []);
+      } else {
+        throw new Error(res.data.error || "Gagal memuat video");
+      }
+    } catch (err) {
+      setError(
+        err.response?.data?.error || err.message || "Gagal mengambil video dari Google Drive"
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   // Load server-saved config on mount
   useEffect(() => {
     let isMounted = true;
@@ -259,41 +289,18 @@ function PersonalVideoVault() {
             return;
           }
         }
-      } catch {}
+      } catch {
+        // ignore invalid local cache
+      }
 
-      setShowManageModal(true);
+      if (isMounted) setShowManageModal(true);
     }
 
     loadServerConfig();
     return () => {
       isMounted = false;
     };
-  }, []);
-
-  const fetchVideos = async (linksToFetch) => {
-    const targets = linksToFetch || folderLinks;
-    if (!targets || targets.length === 0) return;
-
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await axios.get("/api/personal/drive", {
-        params: { folderLinks: targets },
-      });
-      if (res.data.success) {
-        setVideos(res.data.data || []);
-        setFolderStats(res.data.folderStats || []);
-      } else {
-        throw new Error(res.data.error || "Gagal memuat video");
-      }
-    } catch (err) {
-      setError(
-        err.response?.data?.error || err.message || "Gagal mengambil video dari Google Drive"
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
+  }, [fetchVideos]);
 
   const handleAddFolder = async () => {
     const cleanLink = inputLink.trim();

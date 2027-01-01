@@ -175,7 +175,7 @@ export const scrapeDoujinList = async ({ page = 1, type = "", genre = "", search
 export const scrapeDoujinDetail = async (slug) => {
   // Strip URL prefix or manga/ if passed
   const cleanSlug = slug
-    .replace(/^https?:\/\/[^\/]+/, "")
+    .replace(/^https?:\/\/[^/]+/, "")
     .replace(/^\/manga\//, "")
     .replace(/^\//, "")
     .replace(/\/$/, "");
@@ -206,7 +206,9 @@ export const scrapeDoujinDetail = async (slug) => {
           month: "short",
           year: "numeric"
         });
-      } catch {}
+      } catch {
+        // ignore invalid chapter date
+      }
     }
 
     return {
@@ -239,7 +241,7 @@ export const scrapeDoujinDetail = async (slug) => {
 
 export const scrapeDoujinChapter = async (slugOrId) => {
   const cleanId = slugOrId
-    .replace(/^https?:\/\/[^\/]+/, "")
+    .replace(/^https?:\/\/[^/]+/, "")
     .replace(/^\/reader\//, "")
     .replace(/^\//, "")
     .replace(/\/$/, "");

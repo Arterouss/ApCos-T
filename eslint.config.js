@@ -26,4 +26,12 @@ export default defineConfig([
       "no-unused-vars": ["error", { varsIgnorePattern: "^[A-Z_]" }],
     },
   },
+  {
+    files: ["api/**/*.js", "scripts/**/*.js", "scratch/**/*.{js,mjs}", "*.config.js"],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+      },
+    },
+  },
 ]);

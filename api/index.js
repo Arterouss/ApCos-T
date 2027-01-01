@@ -3474,6 +3474,51 @@ app.get("/api/personal/drive", async (req, res) => {
 // ==========================================
 // PERSONAL VAULT PIN LOCK ROUTES
 // ==========================================
+const pinAttempts = new Map();
+const PIN_MAX_ATTEMPTS = 5;
+const PIN_LOCK_MS = 60 * 1000;
+
+function getClientIp(req) {
+  const fwd = req.headers["x-forwarded-for"];
+  if (typeof fwd === "string" && fwd.trim()) {
+    return fwd.split(",")[0].trim();
+  }
+  return req.socket?.remoteAddress || "unknown";
+}
+
+function checkPinRateLimit(ip) {
+  const now = Date.now();
+  const entry = pinAttempts.get(ip);
+  if (!entry) return { allowed: true };
+  if (entry.lockUntil && entry.lockUntil > now) {
+    return {
+      allowed: false,
+      retryAfterSec: Math.ceil((entry.lockUntil - now) / 1000),
+    };
+  }
+  if (entry.lockUntil && entry.lockUntil <= now) {
+    pinAttempts.delete(ip);
+  }
+  return { allowed: true };
+}
+
+function recordPinFailure(ip) {
+  const now = Date.now();
+  const entry = pinAttempts.get(ip) || { count: 0, lockUntil: 0 };
+  entry.count += 1;
+  if (entry.count >= PIN_MAX_ATTEMPTS) {
+    entry.lockUntil = now + PIN_LOCK_MS;
+    entry.count = 0;
+  }
+  pinAttempts.set(ip, entry);
+  // Prevent unbounded growth on long-running processes
+  if (pinAttempts.size > 500) {
+    for (const [k, v] of pinAttempts.entries()) {
+      if (!v.lockUntil || v.lockUntil < now) pinAttempts.delete(k);
+    }
+  }
+}
+
 app.get("/api/personal/pin/status", async (req, res) => {
   try {
     const { getVaultPinStatus } = await import("./_lib/vaultPin.js");
@@ -3486,9 +3531,23 @@ app.get("/api/personal/pin/status", async (req, res) => {
 
 app.post("/api/personal/pin/verify", async (req, res) => {
   try {
+    const ip = getClientIp(req);
+    const limit = checkPinRateLimit(ip);
+    if (!limit.allowed) {
+      return res.status(429).json({
+        success: false,
+        valid: false,
+        error: `Terlalu banyak percobaan PIN. Coba lagi dalam ${limit.retryAfterSec} detik.`,
+      });
+    }
     const { pin = "" } = req.body || {};
     const { verifyVaultPin } = await import("./_lib/vaultPin.js");
     const result = await verifyVaultPin(pin);
+    if (!result.valid) {
+      recordPinFailure(ip);
+    } else {
+      pinAttempts.delete(ip);
+    }
     res.json({ success: true, ...result });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
@@ -3497,12 +3556,22 @@ app.post("/api/personal/pin/verify", async (req, res) => {
 
 app.post("/api/personal/pin/set", async (req, res) => {
   try {
+    const ip = getClientIp(req);
+    const limit = checkPinRateLimit(ip);
+    if (!limit.allowed) {
+      return res.status(429).json({
+        success: false,
+        error: `Terlalu banyak percobaan PIN. Coba lagi dalam ${limit.retryAfterSec} detik.`,
+      });
+    }
     const { currentPin = "", newPin = "" } = req.body || {};
     const { setVaultPin } = await import("./_lib/vaultPin.js");
     const result = await setVaultPin({ currentPin, newPin });
     if (!result.success) {
+      if (result.error === "PIN lama tidak sesuai.") recordPinFailure(ip);
       return res.status(400).json(result);
     }
+    pinAttempts.delete(ip);
     res.json(result);
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });

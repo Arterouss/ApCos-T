@@ -28,7 +28,7 @@ export async function getRule34Tags(limit = 20) {
     const response = await fetch(`${API_BASE}/tags?limit=${limit}`);
     if (!response.ok) return [];
     return await response.json();
-  } catch (error) {
+  } catch {
     return [];
   }
 }

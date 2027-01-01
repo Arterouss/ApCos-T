@@ -28,7 +28,9 @@ export function useReadProgress(mangaSlug) {
       next.add(chapterSlug);
       try {
         localStorage.setItem(storageKey, JSON.stringify([...next]));
-      } catch {}
+      } catch {
+        // ignore storage errors
+      }
       return next;
     });
   }, [storageKey]);

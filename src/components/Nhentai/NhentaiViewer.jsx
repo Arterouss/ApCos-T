@@ -5,24 +5,9 @@ import { fetchNhentaiDetail } from "../../services/nhentaiService";
 import { usePortalMode } from "../../context/PortalContext";
 import FavoriteButton from "../FavoriteButton";
 import { useBodyScrollLock } from "../../hooks/useBodyScrollLock";
+import { isNhentaiRead, markNhentaiRead } from "../../utils/nhentaiRead";
 
 const AUTO_ADVANCE_SECONDS = 5;
-
-// ── Read progress stored in localStorage keyed by gallery id ─────────────
-const READ_KEY = "nhentaiRead";
-function getNhentaiRead() {
-  try { return new Set(JSON.parse(localStorage.getItem(READ_KEY) || "[]")); } catch { return new Set(); }
-}
-function markNhentaiRead(id) {
-  try {
-    const s = getNhentaiRead();
-    s.add(String(id));
-    localStorage.setItem(READ_KEY, JSON.stringify([...s]));
-  } catch {}
-}
-export function isNhentaiRead(id) {
-  return getNhentaiRead().has(String(id));
-}
 
 export default function NhentaiViewer({ gallery, galleries = [], currentIdx = -1, onNavigate, onClose }) {
   const { setIsReaderOpen } = usePortalMode();
@@ -140,7 +125,11 @@ export default function NhentaiViewer({ gallery, galleries = [], currentIdx = -1
   const toggleFullWidth = () => {
     setIsFullWidth((prev) => {
       const next = !prev;
-      try { localStorage.setItem("nhentai_full_width", String(next)); } catch {}
+      try {
+        localStorage.setItem("nhentai_full_width", String(next));
+      } catch {
+        // ignore storage errors
+      }
       return next;
     });
   };

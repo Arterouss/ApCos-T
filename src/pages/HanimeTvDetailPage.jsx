@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef, useCallback } from "react";
-import { useParams, useLocation, Link } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import { getHanimeVideo } from "../services/hanimeTvService";
 import Hls from "hls.js";
 import { filterBlockedTags } from "../utils/contentFilter";
@@ -169,10 +169,12 @@ export default function HanimeTvDetailPage() {
 
   useEffect(() => {
     if (!slug) return;
+    let cancelled = false;
     setLoading(true);
     setError(null);
     getHanimeVideo(slug)
       .then((d) => {
+        if (cancelled) return;
         const info = d.hentai_video || d;
         setData(info);
         if (info?.name || info?.title) {
@@ -203,8 +205,15 @@ export default function HanimeTvDetailPage() {
           setStreams(allStreams);
         }
       })
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false));
+      .catch((e) => {
+        if (!cancelled) setError(e.message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [slug]);
 
   const handlePlay = () => {
