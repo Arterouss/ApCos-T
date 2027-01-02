@@ -3636,6 +3636,11 @@ app.get("/api/javtiful/detail", async (req, res) => {
   }
 });
 
+app.get("/api/javtiful/image", async (req, res) => {
+  const { proxyJavtifulImageHandler } = await import("./_lib/scraperJavtiful.js");
+  return proxyJavtifulImageHandler(req, res);
+});
+
 app.get("/api/javtiful/stream", async (req, res) => {
   const { streamJavtifulMedia } = await import("./_lib/scraperJavtiful.js");
   return streamJavtifulMedia(req, res);

@@ -1,6 +1,7 @@
 import * as cheerio from "cheerio";
 import { fetchWithDoH } from "./dohAgent.js";
 import { filterBlockedItems } from "./contentFilter.js";
+import { buildZenRowsUrl } from "./env.js";
 
 const BASE_URL = "https://javtiful.com";
 const UA =
@@ -16,7 +17,144 @@ function absUrl(src) {
 export function proxyJavtifulImage(rawUrl) {
   const full = absUrl(rawUrl);
   if (!full || full.includes("placeholder.svg")) return "";
-  return `/api/proxy?url=${encodeURIComponent(full)}&referer=${encodeURIComponent(BASE_URL + "/")}`;
+  return `/api/javtiful/image?url=${encodeURIComponent(full)}`;
+}
+
+function sniffImageMime(buf, fallbackType = "") {
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    return "image/jpeg";
+  }
+  if (
+    buf.length >= 4 &&
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47
+  ) {
+    return "image/png";
+  }
+  if (buf.length >= 4 && buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x38) {
+    return "image/gif";
+  }
+  if (
+    buf.length >= 12 &&
+    buf.subarray(0, 4).toString("ascii") === "RIFF" &&
+    buf.subarray(8, 12).toString("ascii") === "WEBP"
+  ) {
+    return "image/webp";
+  }
+  if (fallbackType && fallbackType.startsWith("image/") && !fallbackType.includes("svg")) {
+    return fallbackType;
+  }
+  return null;
+}
+
+/**
+ * Dedicated cached image proxy for Javtiful thumbnails.
+ * Uses WordPress Photon CDN first (fast global edge cache & avoids origin bursts),
+ * then DoH direct fetch (no Origin header), then ZenRows fallback.
+ */
+export async function proxyJavtifulImageHandler(req, res) {
+  const { url: rawUrl } = req.query;
+  if (!rawUrl) return res.status(400).send("Missing url");
+
+  let cleanUrl = String(rawUrl).trim();
+  if (!/^https?:\/\//i.test(cleanUrl)) {
+    try {
+      cleanUrl = decodeURIComponent(cleanUrl);
+    } catch {
+      return res.status(400).send("Invalid url");
+    }
+  }
+
+  let parsed;
+  try {
+    parsed = new URL(cleanUrl);
+  } catch {
+    return res.status(400).send("Invalid url");
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  if (
+    host !== "javtiful.com" &&
+    !host.endsWith(".javtiful.com") &&
+    !host.endsWith(".jav.si") &&
+    host !== "jav.si"
+  ) {
+    return res.status(403).send("Disallowed host");
+  }
+
+  const tryFetchBuffer = async (target, options = {}, timeoutMs = 10000) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const r = await fetch(target, { ...options, signal: controller.signal });
+      if (!r.ok) return null;
+      const ct = r.headers.get("content-type") || "";
+      if (ct.includes("text/html") || ct.includes("application/json")) return null;
+      const buf = Buffer.from(await r.arrayBuffer());
+      const mime = sniffImageMime(buf, ct);
+      if (!mime) return null;
+      return { buf, mime };
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  try {
+    // 1. WordPress Photon CDN (global cache, fast, bypasses Javtiful throttling on burst loads)
+    const photonUrl = `https://i0.wp.com/${cleanUrl.replace(/^https?:\/\//i, "")}`;
+    let result = await tryFetchBuffer(photonUrl, {}, 9000);
+
+    // 2. Direct DoH fetch fallback (without Origin header)
+    if (!result) {
+      try {
+        const dr = await fetchWithDoH(cleanUrl, {
+          headers: {
+            "User-Agent": UA,
+            Referer: `${BASE_URL}/`,
+            Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+          },
+          timeout: 12000,
+        });
+        if (dr.ok) {
+          const ct = dr.headers.get("content-type") || "";
+          const buf = Buffer.from(await dr.arrayBuffer());
+          const mime = sniffImageMime(buf, ct);
+          if (mime) result = { buf, mime };
+        }
+      } catch {
+        // fall through to ZenRows
+      }
+    }
+
+    // 3. ZenRows fallback (when datacenter IP is blocked or throttled)
+    if (!result) {
+      try {
+        const zenUrl = buildZenRowsUrl(cleanUrl);
+        result = await tryFetchBuffer(zenUrl, {}, 15000);
+      } catch {
+        // env key missing or upstream failed
+      }
+    }
+
+    if (!result) {
+      return res.status(502).send("Javtiful thumbnail fetch failed");
+    }
+
+    res.setHeader("Content-Type", result.mime);
+    res.setHeader(
+      "Cache-Control",
+      "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800"
+    );
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    return res.send(result.buf);
+  } catch (err) {
+    console.error("[Javtiful Image Proxy Error]", err.message);
+    return res.status(500).send("Image proxy error");
+  }
 }
 
 /**
@@ -311,7 +449,11 @@ export async function streamJavtifulMedia(req, res) {
     res.status(upstream.status);
     upstream.body.pipe(res);
     upstream.body.on("error", () => {
-      try { res.end(); } catch {}
+      try {
+        res.end();
+      } catch {
+        // ignore closed stream errors
+      }
     });
   } catch (err) {
     console.error("[Javtiful Stream Error]", err.message);
